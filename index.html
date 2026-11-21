@@ -176,6 +176,7 @@
                     </div>
                     <div data-subcat="leaks" class="sub-bar flex flex-wrap gap-2 hidden">
                         <button data-tab="leaks" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-slate-800 text-slate-300">🔍 Leaks par spot</button>
+                        <button data-tab="tx" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-slate-800 text-slate-300">🃏 Textures de flop</button>
                         <button data-tab="explo" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-slate-800 text-slate-300">🔎 Explorateur de stats</button>
                         <button data-tab="vs" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-slate-800 text-slate-300">⚔️ Qui contre qui</button>
                         <button data-tab="pf" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition bg-slate-800 text-slate-300">⚡ Push/Fold</button>
@@ -506,6 +507,7 @@
                     <div class="text-xs text-slate-400 mb-1">Mes scénarios</div><div id="sim-scn"></div></div>
             </section>
 
+            <section id="tab-tx" class="hidden"><div id="txBox" class="space-y-3"></div></section>
             <section id="tab-leaks" class="hidden space-y-6">
                 <p class="text-xs text-slate-400">Sans solveur, la référence « GTO » n'est pas disponible : tes fréquences sont comparées au <b>field réel</b> (tous les autres joueurs de ta base). Vert = proche du field, orange/rouge = écart fort. Le cEV est ajusté des all-ins (équité réelle).</p>
                 <div class="pc"><div class="h3t">Spot par spot : toi vs field <span class="normal-case font-normal text-slate-500 text-xs">(clique une ligne pour voir les mains)</span></div><div id="leak-spots" class="overflow-x-auto"></div></div>
@@ -1445,7 +1447,7 @@
         }
 
         function showTab(t) {
-            ['today', 'mt', 'solv', 'imp', 'sheet', 'chant', 'tourn', 'ia', 'card', 'vs', 'bayes', 'srs', 'calc', 'tree', 'notes', 'auto', 'prep', 'ff', 'sess', 'evo', 'explo', 'mtt', 'plan', 'ko', 'dara', 'arcade', 'sim', 'valid', 'bank', 'xp', 'sktrain', 'leaks', 'field', 'study', 'pf', 'train', 'gpost', 'gphu', 'syn', 'prof', 'hands', 'hud'].forEach(x => document.getElementById('tab-' + x).classList.toggle('hidden', x !== t));
+            ['today', 'mt', 'tx', 'solv', 'imp', 'sheet', 'chant', 'tourn', 'ia', 'card', 'vs', 'bayes', 'srs', 'calc', 'tree', 'notes', 'auto', 'prep', 'ff', 'sess', 'evo', 'explo', 'mtt', 'plan', 'ko', 'dara', 'arcade', 'sim', 'valid', 'bank', 'xp', 'sktrain', 'leaks', 'field', 'study', 'pf', 'train', 'gpost', 'gphu', 'syn', 'prof', 'hands', 'hud'].forEach(x => document.getElementById('tab-' + x).classList.toggle('hidden', x !== t));
             document.querySelectorAll('.tab-btn').forEach(b => {
                 const on = b.dataset.tab === t;
                 b.classList.toggle('bg-indigo-600', on); b.classList.toggle('text-white', on); b.classList.toggle('shadow-lg', on); b.classList.toggle('shadow-indigo-500/20', on);
@@ -1467,6 +1469,7 @@
             if (t === 'sheet') { try { renderSheet(); } catch (e) { console.error('sheet', e); } }
             if (t === 'imp') { try { renderImp(); } catch (e) { console.error('imp', e); } }
             if (t === 'mt') { try { renderMT(); } catch (e) { console.error('mt', e); } }
+            if (t === 'tx') { try { txBind(); if (!_txA) { const bx = document.getElementById('txBox'); if (bx && !bx.children.length) bx.innerHTML = '<p class="text-slate-400 text-sm p-4">Lecture des flops…</p>'; setTimeout(() => { try { renderTx(); } catch (e) { console.error('tx', e); } }, 30); } else renderTx(); } catch (e) { console.error('tx', e); } }
             if (t === 'solv') { try { renderSolv(); } catch (e) { console.error('solv', e); } }
             if (t === 'calc') { try { renderCalc(); } catch (e) { console.error('calc', e); } }
             if (t === 'srs') { try { renderSRS(); } catch (e) { console.error('srs', e); } }
@@ -7283,6 +7286,7 @@
             sess: ['Juste après une session.', 'Regarde le coût de tes erreurs, les calls couvrants manqués et les mains à revoir ; note les adversaires dans HM3.', 'Compare à ta moyenne pour savoir si c\'était une session normale ou un écart.'],
             evo: ['Une fois par mois.', 'Lis les graphiques essentiels, puis ajoute la courbe jaune de comparaison (field, style, joueur). « Mes graphiques » pour tes propres stats.', 'Les points avec peu de mains sont peu fiables : regarde la tendance sur plusieurs mois.'],
             syn: ['Pour une vue complète de tes fréquences.', 'Lis par position et par rôle, filtre contre Fish ou Reg pour voir si tu t\'adaptes.', 'Les écarts au field ne sont pas forcément des erreurs : vérifie-les dans Leaks ou Forces & faiblesses.'],
+            tx: ['Pour voir comment tu joues chaque type de flop.', 'Choisis le spot (flop à 2 ou à 3, ton rôle préflop), puis la couverture. Touche une famille pour sa définition, la comparaison détaillée et tes mains les plus coûteuses, à revoir dans le replayer.', ''],
             leaks: ['Pour creuser un spot précis.', 'Choisis le spot et la texture, compare-toi au field ; les ⚠ signalent des leaks probables, clique les mains pour les rejouer.', ''],
             explo: ['Quand tu te demandes « est-ce que je fais assez X ? ».', 'Choisis une stat (3-way ou HU, par position), compare au field, clique pour voir les mains et ta grille 13×13.', ''],
             pf: ['Pour travailler le push/fold.', 'Lis tes écarts par profondeur et la chance au all-in ; les ranges 3-way sont dans ce même onglet.', ''],
@@ -9045,6 +9049,367 @@
             settingsSave(); _mtC = null; setTimeout(() => { try { renderMT(); } catch (e) { console.error(e); } }, 0);
         });
         { const _rpM = renderPro; renderPro = function (h) { _rpM(h); try { if (tabOn('mt')) { _mtC = null; renderMT(); } } catch (e) { console.error(e); } }; }
+    
+        // ===================== 90. TEXTURES DE FLOP (8 familles, façon GTO Wizard) — version Trident =====================
+        // Porté de l'app Spin. Spécifique Trident : filtre de couverture (en PKO, couvrir l'adversaire change la valeur du tapis),
+        // résultat avec la valeur des têtes, réglages et valeurs GTO de secours rangés dans settingsX (donc dans la sauvegarde).
+        const TXFAM = [
+            { k: 'mono', l: 'Monotone', d: 'Trois cartes de la même couleur.', ex: ['As8s3s', 'Th7h2h'] },
+            { k: 'ph', l: 'Paire haute', d: 'Flop pairé, paire de T ou plus (brelan compris).', ex: ['KsKd5c', 'ThTc2d'] },
+            { k: 'pb', l: 'Paire basse', d: 'Flop pairé, paire de 9 ou moins (brelan compris).', ex: ['7s7d2c', '5h5c4d'] },
+            { k: 'as', l: 'As sec', d: 'As en carte haute, non pairé, trois couleurs, cartes éloignées.', ex: ['As7d2c', 'Ah9c4d'] },
+            { k: 'ad', l: 'As dynamique', d: 'As en carte haute, non pairé, avec deux cartes de la même couleur ou des cartes connectées.', ex: ['AsKdQc', 'Ah8h3c', 'Ad5c4s'] },
+            { k: 'bs', l: 'K / Q / J sec', d: 'K, Q ou J en carte haute, non pairé, trois couleurs, cartes éloignées.', ex: ['Ks7d2c', 'Qh6c3d'] },
+            { k: 'bd', l: 'K / Q / J dynamique', d: 'K, Q ou J en carte haute, non pairé, avec deux cartes de la même couleur ou des cartes connectées.', ex: ['KsQdJc', 'Qh9h4c', 'JdTc8s'] },
+            { k: 'mb', l: 'T et moins', d: 'Carte haute T ou moins, non pairé, sans couleur unique.', ex: ['Ts6d2c', '9h8h7c', '6d4c3s'] },
+        ];
+        const TXFK = Object.fromEntries(TXFAM.map(f => [f.k, f]));
+        const TX_RK = '23456789TJQKA';
+        // « connecté » : écart de 4 rangs au plus entre la plus haute et la plus basse, ou roue (A avec deux cartes ≤ 5)
+        function txFamOf3(cs) {
+            const r = cs.map(c => TX_RK.indexOf(c[0])).sort((x, y) => y - x), ns = new Set(cs.map(c => c[1])).size;
+            if (r.some(x => x < 0)) return null;
+            if (ns === 1) return 'mono';
+            if (new Set(r).size < 3) return r[1] >= 8 ? 'ph' : 'pb';
+            const conn = r[0] - r[2] <= 4 || (r[0] === 12 && r[1] <= 3), dyn = ns === 2 || conn;
+            if (r[0] === 12) return dyn ? 'ad' : 'as';
+            if (r[0] >= 9) return dyn ? 'bd' : 'bs';
+            return 'mb';
+        }
+        // part théorique de chaque famille parmi les 22 100 flops possibles
+        let _txTh = null;
+        function txTheo() {
+            if (_txTh) return _txTh; const D = []; for (const r of TX_RK) for (const s of 'cdhs') D.push(r + s);
+            const o = {}; let n = 0; for (let i = 0; i < 52; i++) for (let j = i + 1; j < 52; j++) for (let k = j + 1; k < 52; k++) { const f = txFamOf3([D[i], D[j], D[k]]); o[f] = (o[f] || 0) + 1; n++; }
+            for (const f in o) o[f] /= n; return _txTh = o;
+        }
+
+        // ---- Réglages : dans settingsX.tx, donc exportés avec « Exporter BDD » ----
+        const TX_DEF = { who: 'me', player: '', flop: '3M2', role: 'L', pos: 'all', cov: 'all', ref: 'field', fam: 'all' };
+        let TX = { ...TX_DEF, gto: {} };
+        const txSync = () => { const o = settingsX.tx = (settingsX.tx && typeof settingsX.tx === 'object') ? settingsX.tx : {}; for (const k in TX_DEF) if (o[k] === undefined) o[k] = TX_DEF[k]; if (!o.gto || typeof o.gto !== 'object') o.gto = {}; return TX = o; };
+        const txSave = () => { try { settingsSave(); } catch (e) { } };
+
+        // ---- Métriques ----
+        const TX_M = {
+            cb: { l: 'C-bet', d: 'Mise le flop quand personne n\'a misé avant lui, après avoir relancé préflop', g: 'agg' },
+            cbt: { l: '2e barrel', d: 'Remise au turn après un c-bet payé, quand personne n\'a misé avant lui', g: 'agg' },
+            fcr: { l: 'Fold vs relance', d: 'Se couche quand son c-bet est relancé', g: 'fold' },
+            fcb: { l: 'Fold vs c-bet', d: 'Se couche face au c-bet (première réponse)', g: 'fold' },
+            rcb: { l: 'Relance vs c-bet', d: 'Relance le c-bet (tapis compris)', g: 'agg' },
+            xr: { l: 'Check-raise', d: 'Check, puis relance la mise qui suit', g: 'agg' },
+            dk: { l: 'Donk', d: 'Mise devant le relanceur préflop', g: 'agg' },
+            st: { l: 'Mise si check', d: 'Mise quand le relanceur préflop a checké avant lui', g: 'agg' },
+            lb: { l: 'Mise', d: 'Pot limpé : mise quand personne n\'a misé avant lui', g: 'agg' },
+            lf: { l: 'Fold vs mise', d: 'Pot limpé : se couche face à la première mise', g: 'fold' },
+            lr: { l: 'Relance vs mise', d: 'Pot limpé : relance la première mise (tapis compris)', g: 'agg' },
+        };
+        const TX_COLS = { A: ['cb', 'cbt', 'fcr'], C: ['fcb', 'rcb', 'xr', 'dk', 'st'], L: ['lb', 'lf', 'lr', 'xr'] };
+        const TX_ROLE = { A: 'Relanceur préflop', C: 'Payeur préflop', L: 'Pot limpé' };
+        const TX_FLOP = { '3M2': '3-max · flop à 2', '3M3': '3-max · flop à 3', HU: 'Heads-up', all: 'Tous' };
+        const TX_COV = { all: 'Toutes', c: 'Je couvre', u: 'Je suis couvert' };
+        // métriques clés par rôle pour l'encart « couverture » : [fold, agressivité]
+        const TX_CVK = { A: ['fcr', 'cb'], C: ['fcb', 'rcb'], L: ['lf', 'lb'] };
+        const TX_BF = [['x', 'Check'], ['s0', 'Petite < 40 %'], ['s1', 'Moyenne 40-70 %'], ['s2', 'Grosse > 70 %'], ['s3', 'Tapis']];
+        const TX_BV = [['f', 'Fold'], ['c', 'Call'], ['r', 'Relance']];
+        // palette : la même que le Mode table
+        const TX_PAL = { fold: '#1e293b', check: '#64748b', call: '#059669', raise: '#7c3aed', shove: '#dc2626' };
+        const txShade = (h, t) => { const n = parseInt(h.slice(1), 16), f = c => Math.round(t < 0 ? c * (1 + t) : c + (255 - c) * t); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(c => f(c).toString(16).padStart(2, '0')).join(''); };
+        const txLum = h => { const n = parseInt(h.slice(1), 16), l = c => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }; return .2126 * l(n >> 16) + .7152 * l(n >> 8 & 255) + .0722 * l(n & 255); };
+        const txBarCol = k => ({ x: TX_PAL.check, s0: txShade(TX_PAL.shove, .5), s1: txShade(TX_PAL.shove, .22), s2: TX_PAL.shove, s3: txShade(TX_PAL.shove, -.4), f: TX_PAL.fold, c: TX_PAL.call, r: TX_PAL.raise })[k];
+        // texte lisible calculé sur la couleur réelle du segment
+        const txFg = k => { const c = txBarCol(k), L = txLum(c); return L > .4 ? '#0f172a' : k === 'f' ? '#94a3b8' : '#fff'; };
+        const txSzc = (amt, pot, all) => all ? 4 : amt < .4 * pot ? 1 : amt <= .7 * pot ? 2 : 3;
+        function txSdPost(h, p, won) {
+            if (!(h.flop && h.flop.length)) return { saw: false, went: false, won: false };
+            const sd = h.showdown || [], col = sd.some(l => l.startsWith(p + ' collected')), went = col || sd.some(l => l.startsWith(p + ' shows') || l.startsWith(p + ' mucks'));
+            return { saw: true, went, won: col || (went && !!(won && won.has(p))) };
+        }
+
+        // ---- Lecture d'une main : un enregistrement par joueur qui voit le flop ----
+        const _txH = new WeakMap(); let _txGv = '';
+        const txGv = () => { try { return Object.keys(gpImported).length + ':' + (typeof GP_POST === 'object' ? Object.keys(GP_POST).length : 0); } catch (e) { return '0'; } };
+        function txHand(h) {
+            const c = _txH.get(h); if (c && c.v === _txGv) return c.r;
+            let r = null; try { r = txHand0(h); } catch (e) { r = null; }
+            _txH.set(h, { v: _txGv, r }); return r;
+        }
+        const TX_RE = /^(.+?) (folds|checks|calls|bets|raises)(?: (\d+))?(?: to (\d+))?( and is all-in)?/;
+        function txHand0(h) {
+            const n = h.players.length; if (n !== 2 && n !== 3) return null;
+            const bd = (h.board || '').split(' ').filter(Boolean); if (bd.length < 3 || !(h.flop && h.flop.length)) return null;
+            const fam = txFamOf3(bd.slice(0, 3)); if (!fam) return null;
+            const bb = bbOf(h); if (!bb) return null; const st = trSeatOrder(h);
+            const pre = (h.preflop || []).map(l => { const m = l.match(TX_RE); return m ? { p: m[1], k: m[2], a: +(m[3] || 0), to: +(m[4] || 0), all: !!m[5] } : null; }).filter(Boolean);
+            if (pre.some(x => x.all)) return null;
+            const inv = {}; h.players.forEach(p => inv[p] = 0);
+            (h.blinds || []).forEach(l => { const m = l.match(/^(.+?) posts (?:small blind|big blind|ante) (\d+)/); if (m && m[1] in inv) inv[m[1]] += +m[2]; });
+            let agg = null; const fold = new Set();
+            pre.forEach(x => { if (x.k === 'folds') fold.add(x.p); else if (x.k === 'calls' || x.k === 'bets') inv[x.p] += x.a; else if (x.k === 'raises') { inv[x.p] = x.to; agg = x.p; } if (x.k === 'bets') agg = x.p; });
+            const pot0 = Object.values(inv).reduce((s, v) => s + v, 0) / bb;
+            const ord = (n === 3 ? [st.sb, st.bb, st.btn] : [st.bb, st.sb]).filter(p => p && !fold.has(p)); if (ord.length < 2) return null;
+            const posOf = p => n === 2 ? (p === st.sb ? 'SB' : 'BB') : p === st.btn ? 'BTN' : p === st.sb ? 'SB' : 'BB';
+            const F = ord.length, fmt = n === 2 ? 'HU' : F === 3 ? '3M3' : '3M2', potT = agg ? 'R' : 'L';
+            const eff = Math.min(...ord.map(p => h.stacks[p])) / bb;
+            const P = ls => (ls || []).map(l => { const m = l.match(TX_RE); return m ? { p: m[1], k: m[2], a: +(m[3] || 0) / bb, to: +(m[4] || 0) / bb, all: !!m[5] } : null; }).filter(Boolean);
+            const fl = P(h.flop), tu = P(h.turn);
+            const won = new Set(); [h.showdown, h.summary, h.preflop, h.flop, h.turn, h.river].forEach(ar => (ar || []).forEach(l => { const m = l.match(/^(.+?) collected \d+/); if (m) won.add(m[1]); }));
+            const iFirstBet = fl.findIndex(x => x.k === 'bets'), firstBettor = iFirstBet >= 0 ? fl[iFirstBet].p : null, isCb = agg && firstBettor === agg;
+            const recs = ord.map((p, oi) => {
+                // couverture : je couvre tous les adversaires encore dans le coup, sinon je suis couvert par au moins un
+                const opps = ord.filter(q => q !== p), cov = opps.every(q => (h.stacks[p] || 0) >= (h.stacks[q] || 0)) ? 'c' : 'u';
+                const role = potT === 'L' ? 'L' : p === agg ? 'A' : 'C', R = { h, p, fam, fmt, pot: potT, role, ip: oi === F - 1, pos: posOf(p), eff, cov, m: {}, g: {}, fa: -1, fv: -1, gfa: null, gfv: null, sum: '', ev: 0, bty: 0 };
+                const mine = fl.map((x, i) => [x, i]).filter(([x]) => x.p === p); if (!mine.length) return R;
+                const [a0, i0] = mine[0], free = !fl.slice(0, i0).some(x => x.k === 'bets' || x.k === 'raises');
+                const hit = (k, v) => { R.m[k] = v ? 1 : 0; };
+                if (free) {
+                    const b = a0.k === 'bets'; R.fa = b ? txSzc(a0.a, pot0, a0.all) : 0;
+                    if (role === 'A') hit('cb', b); else if (role === 'L') hit('lb', b);
+                    else { const aggActed = fl.slice(0, i0).some(x => x.p === agg); if (aggActed) hit('st', b); else if (agg) hit('dk', b); }
+                    if (a0.k === 'checks') { const nx = mine.find(([x, i]) => i > i0); if (nx && fl.slice(i0 + 1, nx[1]).some(x => x.k === 'bets' || x.k === 'raises')) hit('xr', nx[0].k === 'raises'); }
+                }
+                if (iFirstBet >= 0 && firstBettor !== p) { const rsp = mine.find(([x, i]) => i > iFirstBet);
+                    if (rsp && !fl.slice(iFirstBet + 1, rsp[1]).some(x => x.k === 'raises')) { const k = rsp[0].k, v = k === 'folds' ? 0 : k === 'calls' ? 1 : k === 'raises' ? 2 : -1;
+                        if (v >= 0) { if (role === 'C' && isCb) { R.fv = v; hit('fcb', v === 0); hit('rcb', v === 2); } else if (role === 'L') { R.fv = v; hit('lf', v === 0); hit('lr', v === 2); } } } }
+                if (role === 'A' && isCb && R.m.cb) { const ir = fl.findIndex((x, i) => i > iFirstBet && x.k === 'raises'); if (ir >= 0) { const rsp = mine.find(([x, i]) => i > ir); if (rsp) hit('fcr', rsp[0].k === 'folds'); } }
+                if (role === 'A' && R.m.cb && !fl.some(x => x.k === 'raises') && !mine.some(([x]) => x.all) && tu.length) { const j = tu.findIndex(x => x.p === p); if (j >= 0 && !tu.slice(0, j).some(x => x.k === 'bets' || x.k === 'raises')) hit('cbt', tu[j].k === 'bets'); }
+                R.sum = mine.map(([x]) => x.k === 'checks' ? 'check' : x.k === 'folds' ? 'fold' : x.k === 'calls' ? 'call' : x.k === 'bets' ? (x.all ? 'tapis' : 'mise ' + Math.round(100 * x.a / pot0) + ' %') : x.all ? 'relance tapis' : 'relance').join(' → ');
+                const sd = txSdPost(h, p, won); R.sd = sd.saw ? (sd.went ? (sd.won ? 2 : 1) : 0) : -1;
+                // résultat en BB, all-in ajustés ; têtes en BB à part (all-in ajustées aussi)
+                try { R.ev = handCEV(h, p) / bb; } catch (e) { R.ev = 0; }
+                try { R.bty = realOf(h, p).b || 0; } catch (e) { R.bty = 0; }
+                return R;
+            });
+            txGto(h, recs, pot0);
+            return recs;
+        }
+        // Référence solver : lecture des spots de l'onglet GTO postflop (fichiers intégrés + importés)
+        function txGto(h, recs, pot0) {
+            if (typeof gpEvents !== 'function') return; const evs = gpEvents(h); if (!evs) return; const fi = gpFlop(h); if (fi < 0) return;
+            const AGG = { SRP: 'BTN', LIMP: null, ISO: 'BB', SBR: 'SB', HUISO: 'BB' };
+            evs.forEach(ev => {
+                const R = recs.find(r => r.p === ev.who); if (!R) return; const aggR = ev.tree === '3BP' ? ev.opp : AGG[ev.tree]; if (aggR === undefined) return;
+                const sp = gpResolve(ev); if (!sp) return; const pr = gpProb(sp, fi); let s = 0; pr.forEach(x => s += x); if (s < .5) return;
+                const grp = g => { let t = 0; for (let j = 0; j < sp.n; j++) if (sp.gr[j] === g) t += pr[j]; return t / s; };
+                const put = (k, g) => { if (R.m[k] != null) R.g[k] = grp(g); };
+                const oop = ev.role === ev.opp, isAgg = aggR === ev.role;
+                if (ev.kind === 'first' || ev.kind === 'x') {
+                    put(isAgg ? 'cb' : !aggR ? 'lb' : ev.kind === 'first' ? 'dk' : 'st', 'agg');
+                    if (R.fa >= 0) { const v = [0, 0, 0, 0, 0]; sp.opts.forEach((o, j) => { const q = pr[j] / s; if (o.k === 'check') v[0] += q; else if (o.k === 'allin') v[4] += q; else if (o.k === 'bet') v[txSzc(o.to, pot0, false)] += q; }); R.gfa = v; }
+                } else if (ev.kind === 'bet') {
+                    const bettorAgg = aggR && !isAgg;
+                    if (bettorAgg || !aggR) { put(aggR ? 'fcb' : 'lf', 'fold'); put(aggR ? 'rcb' : 'lr', 'agg'); if (oop) put('xr', 'agg');
+                        if (R.fv >= 0) R.gfv = [grp('fold'), grp('call'), grp('agg')]; }
+                } else if (ev.kind === 'xr' && isAgg) put('fcr', 'fold');
+            });
+        }
+
+        // ---- Agrégation ----
+        const txNew = () => ({ n: 0, m: {}, g: {}, fa: [0, 0, 0, 0, 0], fv: [0, 0, 0], gfa: [0, 0, 0, 0, 0], gfaN: 0, gfv: [0, 0, 0], gfvN: 0, sd: [0, 0, 0], ev: 0, bty: 0, L: [] });
+        function txPut(A, R, keep) {
+            A.n++; A.ev += R.ev || 0; A.bty += R.bty || 0; if (R.sd >= 0) { A.sd[0]++; if (R.sd >= 1) A.sd[1]++; if (R.sd === 2) A.sd[2]++; }
+            for (const k in R.m) { const o = A.m[k] || (A.m[k] = [0, 0]); o[0]++; o[1] += R.m[k]; }
+            for (const k in R.g) { const o = A.g[k] || (A.g[k] = [0, 0, 0, 0]); const p = R.g[k]; o[0]++; o[1] += R.m[k]; o[2] += p; o[3] += p * (1 - p); }
+            if (R.fa >= 0) A.fa[R.fa]++; if (R.fv >= 0) A.fv[R.fv]++;
+            if (R.gfa) { A.gfaN++; R.gfa.forEach((v, i) => A.gfa[i] += v); } if (R.gfv) { A.gfvN++; R.gfv.forEach((v, i) => A.gfv[i] += v); }
+            if (keep) A.L.push(R);
+        }
+        const txSubj = (hero) => { const t = TX.player.trim().toLowerCase(); return TX.who === 'me' ? p => p === hero : TX.who === 'field' ? p => p !== hero : p => !!t && p.toLowerCase() === t; };
+        const txFiltKey = () => ['depSelect', 'dFrom', 'dTo'].map(id => (document.getElementById(id) || {}).value || '').join(',');
+        let _txA = null;
+        function txAgg(hero) {
+            txSync(); _txGv = txGv();
+            const key = [hero, TX.who, TX.player, TX.flop, TX.pos, TX.cov, _txGv, currentFilteredHands.length, buyinSelect.value, dateSelect.value, txFiltKey()].join('|');
+            if (_txA && _txA.key === key) return _txA;
+            const su = txSubj(hero), t = TX.player.trim().toLowerCase(), refOk = TX.who === 'field' ? null : p => p !== hero && p.toLowerCase() !== t;
+            const SU = {}, RF = {}, cell = (M, r, f) => { const k = r + '|' + f; return M[k] || (M[k] = txNew()); };
+            // filtres de spot ; la couverture est appliquée à part pour pouvoir remplir l'encart « couverture » dans tous les cas
+            const okS = R => (TX.flop === 'all' || R.fmt === TX.flop) && (TX.pos === 'all' || (TX.pos === 'ip') === R.ip) && depOk(R.h, R.p);
+            const okC = R => TX.cov === 'all' || R.cov === TX.cov;
+            let nH = 0;
+            currentFilteredHands.forEach(h => { const recs = txHand(h); if (!recs) return; let any = false;
+                recs.forEach(R => { if (!okS(R)) return; const isSu = su(R.p), isRf = !isSu && refOk && refOk(R.p);
+                    if (isSu) txPut(cell(SU, R.role, 'cv_' + R.cov), R, false); else if (isRf) txPut(cell(RF, R.role, 'cv_' + R.cov), R, false);
+                    if (!okC(R)) return;
+                    if (isSu) { any = true; txPut(cell(SU, R.role, R.fam), R, true); txPut(cell(SU, R.role, 'all'), R, true); }
+                    else if (isRf) { txPut(cell(RF, R.role, R.fam), R, false); txPut(cell(RF, R.role, 'all'), R, false); } });
+                if (any) nH++; });
+            return _txA = { key, SU, RF, nH };
+        }
+        const txGet = (M, r, f) => M[r + '|' + f] || txNew();
+        const txSpot = () => TX.flop + '|' + TX.role + '|' + TX.pos;
+        const txZ = (v, n, rv, rn) => { if (v == null || rv == null || n < 20 || rn < 50) return 0; const q = Math.min(.97, Math.max(.03, rv)); return (v - q) / Math.sqrt(q * (1 - q) / n); };
+        function txCell(D, f, k) {
+            const a = txGet(D.SU, TX.role, f), o = a.m[k] || [0, 0], n = o[0], v = n ? o[1] / n : null;
+            let rv = null, rn = 0, src = '', z = 0;
+            if (TX.ref === 'gto') {
+                const g = a.g[k];
+                if (g && g[0] >= 5) { rv = g[2] / g[0]; rn = g[0]; src = 'solver'; if (g[0] >= 15 && g[3] > .5) z = (g[1] - g[2]) / Math.sqrt(g[3]); }
+                else { const m = ((TX.gto[txSpot()] || {})[f] || {})[k]; if (m != null && m !== '') { rv = +m / 100; rn = 1e6; src = 'saisie'; } }
+            } else if (TX.ref === 'field' && TX.who !== 'field') { const b = txGet(D.RF, TX.role, f).m[k] || [0, 0]; rn = b[0]; rv = rn ? b[1] / rn : null; src = 'field'; }
+            if (src !== 'solver') z = txZ(v, n, rv, rn);
+            const flag = Math.abs(z) >= 2 ? 2 : Math.abs(z) >= 1.5 ? 1 : 0;
+            return { v, n, h: o[1], rv, rn, src, z, flag };
+        }
+        const txPc = v => v == null ? '–' : Math.round(v * 100) + ' %';
+        const txSg = v => (v >= 0 ? '+' : '') + v.toFixed(2);
+        const txWho = () => TX.who === 'me' ? 'Toi' : TX.who === 'field' ? 'Le field' : (TX.player || 'Joueur');
+        const txRefN = () => TX.ref === 'gto' ? 'GTO' : TX.ref === 'field' && TX.who !== 'field' ? (TX.who === 'me' ? 'Field' : 'Field sans lui') : '';
+
+        // ---- Rendu ----
+        const txSuitC = { s: '#475569', h: '#dc2626', d: '#2563eb', c: '#16a34a' }, txSuitS = { s: '♠', h: '♥', d: '♦', c: '♣' };
+        const txCard = (c, big) => `<span class="inline-flex items-center justify-center rounded-md font-black text-white ${big ? 'w-9 h-11 text-lg' : 'w-7 h-8 text-[13px]'}" style="background:${txSuitC[c[1]] || '#475569'}">${c[0]}<span class="text-[10px] opacity-80">${txSuitS[c[1]] || ''}</span></span>`;
+        const txCards = (s, big) => (s.match(/[2-9TJQKA][cdhs]/g) || []).map(c => txCard(c, big)).join('<span class="inline-block w-0.5"></span>');
+        function txBar(cnt, keys, h, thin) {
+            const t = cnt.reduce((s, v) => s + v, 0); if (!t) return `<div class="rounded ${h} bg-slate-800/60"></div>`;
+            return `<div class="flex rounded overflow-hidden ${h}">${cnt.map((v, i) => { const p = 100 * v / t; if (p < .5) return ''; const k = keys[i][0];
+                return `<div style="width:${p}%;background:${txBarCol(k)};${k === 'f' ? 'box-shadow:inset 0 0 0 1px rgba(148,163,184,.45);' : ''}color:${txFg(k)}" class="flex items-center justify-center text-[10px] font-bold overflow-hidden whitespace-nowrap" title="${keys[i][1]} : ${Math.round(p)} %">${!thin && p >= 13 ? Math.round(p) : ''}</div>`; }).join('')}</div>`;
+        }
+        const txBarKind = () => TX.role === 'C' ? 'V' : 'F';
+        function txRefBar(D, f) {
+            const kind = txBarKind(), a = txGet(D.SU, TX.role, f);
+            if (TX.ref === 'gto') { const N = kind === 'F' ? a.gfaN : a.gfvN; return N >= 5 ? { cnt: (kind === 'F' ? a.gfa : a.gfv).map(v => v / N), n: N, lab: 'GTO' } : null; }
+            if (TX.ref === 'field' && TX.who !== 'field') { const b = txGet(D.RF, TX.role, f), c = kind === 'F' ? b.fa : b.fv, n = c.reduce((s, v) => s + v, 0); return n >= 20 ? { cnt: c, n, lab: txRefN() } : null; }
+            return null;
+        }
+        function txInsights(D) {
+            const L = [];
+            TXFAM.forEach(f => TX_COLS[TX.role].forEach(k => { const c = txCell(D, f.k, k); if (c.flag === 2 || (c.flag && c.n >= 40)) L.push({ f, k, c }); }));
+            return L.sort((x, y) => Math.abs(y.c.z) - Math.abs(x.c.z)).slice(0, 5);
+        }
+        // Encart Trident : même spot, « je couvre » contre « je suis couvert », toi et le field
+        function txCovBox(D) {
+            const [kF, kA] = TX_CVK[TX.role], get = (M, c, k) => { const o = txGet(M, TX.role, 'cv_' + c).m[k] || [0, 0]; return { n: o[0], v: o[0] ? o[1] / o[0] : null }; };
+            const fld = TX.who !== 'field', cellC = (c, k) => { const a = get(D.SU, c, k), b = fld ? get(D.RF, c, k) : null, z = b ? txZ(a.v, a.n, b.v, b.n) : 0;
+                return `<td class="px-2 py-1.5 text-center"><b class="text-[15px] ${Math.abs(z) >= 1.5 ? (z > 0 ? 'text-amber-300' : 'text-sky-300') : 'text-slate-100'}">${a.n >= 5 ? txPc(a.v) : '–'}</b>${Math.abs(z) >= 1.5 ? (z > 0 ? ' ▲' : ' ▼') : ''}<div class="text-[10.5px] text-slate-400">${a.n}${b && b.n >= 20 ? ' · field ' + txPc(b.v) : ''}</div></td>`; };
+            const fc = get(D.SU, 'c', kF), fu = get(D.SU, 'u', kF), rc = fld ? get(D.RF, 'c', kF) : null, zc = rc ? txZ(fc.v, fc.n, rc.v, rc.n) : 0;
+            let msg = '';
+            if (fc.n >= 20 && fu.n >= 20) {
+                // 1) le sens : fold en couvrant vs fold en étant couvert ; 2) le niveau : fold en couvrant vs le field en couvrant
+                const me = TX.who === 'me', S = me ? 'Tu te couches' : esc(txWho()) + ' se couche', s2 = me ? 'tu te couches' : 'il se couche', dir = fc.v < fu.v - .03 ? 1 : fc.v > fu.v + .03 ? -1 : 0;
+                const sens = dir > 0 ? `${S} moins en couvrant (${txPc(fc.v)}) qu'en étant couvert (${txPc(fu.v)}) : c'est le bon sens en PKO.` : dir < 0 ? `${S} plus en couvrant (${txPc(fc.v)}) qu'en étant couvert (${txPc(fu.v)}) : c'est l'inverse du sens attendu en PKO.` : `${S} à peu près autant en couvrant (${txPc(fc.v)}) qu'en étant couvert (${txPc(fu.v)}) : en PKO on attend moins de fold en couvrant.`;
+                const niv = zc >= 1.5 ? ` ${dir > 0 ? 'Mais' : 'Et'} en couvrant, ${s2} plus que le field (${txPc(fc.v)} contre ${txPc(rc.v)}) : le niveau est trop haut.` : zc <= -1.5 ? ` En couvrant, ${s2} moins que le field (${txPc(fc.v)} contre ${txPc(rc.v)}).` : '';
+                const bad = dir < 0 || zc >= 1.5;
+                msg = `<div class="${bad ? 'text-amber-300' : dir > 0 ? 'text-emerald-300' : 'text-slate-300'}">${bad ? '⚠ ' : dir > 0 ? '✓ ' : ''}${sens}${niv}</div>`;
+            } else msg = `<div class="text-slate-400">Il faut au moins 20 occasions de chaque côté pour comparer.</div>`;
+            return `<div class="rounded-2xl bg-slate-800/60 border border-white/10 p-3">
+                <div class="font-bold text-sm mb-1">Effet de la couverture <span class="text-slate-400 font-normal text-xs">· ${TX_FLOP[TX.flop]} · ${TX_ROLE[TX.role]} · toutes familles</span></div>
+                <div class="overflow-x-auto"><table class="text-sm"><thead><tr class="text-[10.5px] uppercase text-slate-400"><th class="text-left pr-3"></th><th class="px-2 text-emerald-300">Je couvre</th><th class="px-2 text-rose-300">Je suis couvert</th></tr></thead>
+                <tbody><tr><td class="pr-3 font-semibold whitespace-nowrap" title="${esc(TX_M[kF].d)}">${TX_M[kF].l}</td>${cellC('c', kF)}${cellC('u', kF)}</tr><tr><td class="pr-3 font-semibold whitespace-nowrap" title="${esc(TX_M[kA].d)}">${TX_M[kA].l}</td>${cellC('c', kA)}${cellC('u', kA)}</tr></tbody></table></div>
+                <div class="text-sm mt-1">${msg}</div>
+                <div class="text-[11px] text-slate-500 mt-1">« Je couvre » = ton stack de départ dépasse celui de chaque adversaire encore dans le coup. En PKO la tête de l'adversaire s'ajoute au pot quand tu le fais tapis : on attend moins de fold et plus d'agressivité quand tu couvres. ▲▼ = écart net avec le field dans la même colonne.</div></div>`;
+        }
+        let _txPl = null;
+        function txPlayers() {
+            const k = currentFilteredHands.length + '|' + txFiltKey(); if (_txPl && _txPl.k === k) return _txPl.v; const c = {};
+            currentFilteredHands.forEach(h => h.players.forEach(p => c[p] = (c[p] || 0) + 1));
+            const hero = playerSelect.value; return (_txPl = { k, v: Object.keys(c).filter(p => p !== hero).sort((a, b) => c[b] - c[a]).slice(0, 400) }).v;
+        }
+
+        function renderTx() {
+            const box = document.getElementById('txBox'); if (!box) return; txSync(); const hero = playerSelect.value;
+            if (!hero || !allParsedHands.length) { box.innerHTML = '<p class="text-slate-500 text-sm p-4">Importe tes mains et choisis ton pseudo.</p>'; return; }
+            const gOpen = !!(box.querySelector('#txGtoBox') || {}).open;
+            const D = txAgg(hero), cols = TX_COLS[TX.role], kind = txBarKind(), keys = kind === 'F' ? TX_BF : TX_BV, th = txTheo();
+            const chip = (on, a, v, t, tip) => `<button data-tx="${a}" data-v="${v}" ${tip ? `title="${esc(tip)}"` : ''} class="min-h-[44px] px-4 rounded-xl text-sm font-semibold border ${on ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-slate-800 border-white/10 text-slate-300'}">${t}</button>`;
+            const lab = t => `<span class="text-[11px] uppercase tracking-wider text-slate-400 font-bold w-24 shrink-0">${t}</span>`;
+            const all = txGet(D.SU, TX.role, 'all'), refN = txRefN();
+            const barH = kind === 'F' ? 'Action quand personne n\'a misé' : 'Réponse au c-bet';
+            const cellH = (f, k) => { const c = txCell(D, f, k); const ar = c.flag ? `<span class="${c.z > 0 ? 'text-amber-300' : 'text-sky-300'} text-[11px] ml-0.5">${c.z > 0 ? '▲' : '▼'}</span>` : '';
+                return `<td class="px-2 text-center ${c.flag === 2 ? (c.z > 0 ? 'bg-amber-500/15' : 'bg-sky-500/15') : ''}" title="${c.h} sur ${c.n}${c.rv != null ? ` · ${c.src} ${txPc(c.rv)}${c.src === 'solver' ? ' (' + c.rn + ' flops couverts)' : ''}` : ''}"><div class="font-bold text-[15px] ${c.n < 8 ? 'text-slate-500' : 'text-slate-100'}">${c.n >= 5 ? txPc(c.v) : '–'}${ar}</div><div class="text-[10.5px] text-slate-400 whitespace-nowrap">${c.n >= 5 ? c.n + (c.rv != null ? ' · ' + txPc(c.rv) : '') : c.n ? 'peu (' + c.n + ')' : ''}</div></td>`; };
+            const row = (f, fl) => {
+                const a = txGet(D.SU, TX.role, f), cnt = kind === 'F' ? a.fa : a.fv, rb = txRefBar(D, f), sh = all.n ? a.n / all.n : 0, sdv = a.sd[0] >= 5 ? a.sd[1] / a.sd[0] : null, sel = TX.fam === f;
+                const ev = a.n >= 5 ? (a.ev + a.bty) / a.n : null, bt = a.n >= 5 ? a.bty / a.n : 0;
+                return `<tr data-tx="fam" data-v="${f}" class="cursor-pointer border-t border-white/5 ${sel ? 'bg-indigo-500/20 outline outline-2 -outline-offset-2 outline-amber-400' : 'hover:bg-slate-700/30'} ${f === 'all' ? 'bg-slate-800/50' : ''}">
+                  <td class="sticky left-0 z-[1] px-3 py-2 ${sel ? 'bg-[#2a2f55]' : f === 'all' ? 'bg-[#172033]' : 'bg-[#0f172a]'} min-w-[132px]"><div class="font-bold text-[14px] leading-tight text-slate-100">${fl}</div>${f !== 'all' ? `<div class="mt-1 opacity-90">${txCards(TXFK[f].ex[0])}</div>` : ''}</td>
+                  <td class="px-2 text-center"><div class="font-bold text-[15px]">${a.n}</div><div class="text-[10.5px] text-slate-400 leading-tight whitespace-nowrap">${f === 'all' ? '100 %' : Math.round(100 * sh) + ' %<br>att. ' + Math.round(100 * th[f]) + ' %'}</div></td>
+                  <td class="px-2 min-w-[140px] w-[20%]">${txBar(cnt, keys, 'h-6')}${rb ? `<div class="mt-1 flex items-center gap-1"><span class="text-[9px] text-slate-400 w-9 shrink-0">${esc(rb.lab)}</span><div class="flex-1">${txBar(rb.cnt, keys, 'h-2', true)}</div></div>` : ''}</td>
+                  ${cols.map(k => cellH(f, k)).join('')}
+                  <td class="px-2 text-center"><div class="font-bold text-[15px]">${sdv == null ? '–' : txPc(sdv)}</div><div class="text-[10.5px] text-slate-400 whitespace-nowrap">${a.sd[1] ? 'gagne ' + txPc(a.sd[2] / a.sd[1]) : ''}</div></td>
+                  <td class="px-2 text-center"><div class="font-bold text-[15px] ${ev == null ? '' : ev >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${ev == null ? '–' : txSg(ev)}</div><div class="text-[10.5px] text-amber-300/90 whitespace-nowrap">${ev != null && Math.abs(bt) >= .005 ? 'têtes ' + txSg(bt) : ''}</div></td></tr>`;
+            };
+            const ins = txInsights(D);
+            const legend = keys.map(([k, l]) => `<span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm" style="background:${txBarCol(k)}"></span>${l}</span>`).join('');
+            const spotTxt = `${TX_FLOP[TX.flop]} · ${TX_ROLE[TX.role]}${TX.pos !== 'all' ? ' · ' + (TX.pos === 'ip' ? 'en position' : 'hors position') : ''}${TX.cov !== 'all' ? ' · ' + TX_COV[TX.cov].toLowerCase() : ''}`;
+            const gtoSp = TX.gto[txSpot()] || {};
+            box.innerHTML = `
+            <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-3 space-y-2">
+              <div class="flex flex-wrap items-center gap-2">${lab('Qui')}${chip(TX.who === 'me', 'who', 'me', 'Moi')}${chip(TX.who === 'field', 'who', 'field', 'Le field')}${chip(TX.who === 'player', 'who', 'player', 'Un joueur')}<span class="w-3"></span>${lab('Comparer à')}${chip(TX.ref === 'field', 'ref', 'field', 'Le field')}${chip(TX.ref === 'gto', 'ref', 'gto', 'GTO')}${chip(TX.ref === 'none', 'ref', 'none', 'Rien')}
+                ${TX.who === 'player' ? `<input id="txPl" list="txPlL" value="${esc(TX.player)}" placeholder="Pseudo du joueur" autocomplete="off" class="min-h-[44px] px-3 rounded-xl bg-slate-800 border border-white/10 text-[15px] min-w-[220px]"><datalist id="txPlL">${txPlayers().map(p => `<option value="${esc(p)}">`).join('')}</datalist>` : ''}</div>
+              <div class="flex flex-wrap items-center gap-2">${lab('Flop')}${['3M2', '3M3', 'HU', 'all'].map(v => chip(TX.flop === v, 'flop', v, TX_FLOP[v], v === 'HU' ? 'Après une élimination, quand il ne reste que deux joueurs' : '')).join('')}</div>
+              <div class="flex flex-wrap items-center gap-2">${lab('Rôle')}${chip(TX.role === 'A', 'role', 'A', 'J\'ai relancé', 'Pot relancé, tu es le dernier relanceur préflop')}${chip(TX.role === 'C', 'role', 'C', 'J\'ai payé', 'Pot relancé, tu as payé la relance')}${chip(TX.role === 'L', 'role', 'L', 'Pot limpé', 'Personne n\'a relancé préflop')}
+                <span class="w-3"></span>${chip(TX.pos === 'all', 'pos', 'all', 'Toutes')}${chip(TX.pos === 'ip', 'pos', 'ip', 'En position', 'Dernier à parler au flop')}${chip(TX.pos === 'oop', 'pos', 'oop', 'Hors position')}</div>
+              <div class="flex flex-wrap items-center gap-2">${lab('Couverture')}${chip(TX.cov === 'all', 'cov', 'all', 'Toutes')}${chip(TX.cov === 'c', 'cov', 'c', 'Je couvre', 'Ton stack de départ dépasse celui de chaque adversaire encore dans le coup')}${chip(TX.cov === 'u', 'cov', 'u', 'Je suis couvert', 'Au moins un adversaire encore dans le coup a plus de jetons que toi')}</div>
+              <div class="text-xs text-slate-400">${all.n} flops pour ${esc(txWho())} dans ce spot · ${D.nH} mains (filtres du haut, profondeur comprise)</div>
+            </div>
+            ${ins.length ? `<div class="rounded-2xl bg-slate-800/60 border border-white/10 p-3"><div class="font-bold text-sm mb-1">Les écarts qui comptent <span class="text-slate-400 font-normal text-xs">· ${spotTxt}</span></div>${ins.map(x => `<button data-tx="fam" data-v="${x.f.k}" class="block w-full text-left text-sm py-1.5 min-h-[36px] hover:text-white text-slate-300">▶ <b>${x.f.l}</b> · ${TX_M[x.k].l} : ${esc(txWho())} <b class="${x.c.z > 0 ? 'text-amber-300' : 'text-sky-300'}">${txPc(x.c.v)}</b> contre ${refN} <b>${txPc(x.c.rv)}</b> sur ${x.c.n} occasions</button>`).join('')}<div class="text-[11px] text-slate-500 mt-1">Écart retenu quand l'échantillon suffit et que la différence dépasse le hasard. « Plus » ou « moins » n'est pas « bon » ou « mauvais » : ça dépend de la famille.${TX.ref === 'gto' ? ' Les solves sont en cEV, sans têtes : quand tu couvres, un écart vers moins de fold ou plus d\'agressivité est normal.' : ''}</div></div>` : `<div class="rounded-2xl bg-slate-800/40 border border-white/10 p-3 text-xs text-slate-400">${refN ? 'Pas encore d\'écart net dans ce spot : il faut au moins 20 occasions par case (15 flops couverts par le solver en mode GTO). Élargis les filtres ou importe plus de mains.' : 'Choisis une référence (field ou GTO) pour voir les écarts.'}</div>`}
+            ${txCovBox(D)}
+            <div class="grid gap-3 tx-grid">
+              <div class="rounded-2xl bg-slate-900/80 border border-white/10 p-2 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1 pb-2"><div class="font-bold text-sm">${spotTxt} <span class="text-slate-400 font-normal text-xs">· ${esc(txWho())}${refN ? ' · petit chiffre = ' + refN : ''}</span></div><div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-300">${legend}</div></div>
+                <div class="overflow-x-auto" style="-webkit-overflow-scrolling:touch"><table class="w-full text-sm border-collapse">
+                  <thead><tr class="text-[10.5px] uppercase text-slate-400"><th class="sticky left-0 z-[1] bg-[#0f172a] text-left px-3 py-2">Famille de flop</th><th class="px-2">Flops</th><th class="px-2 text-left">${barH}</th>${cols.map(k => `<th class="px-2 leading-tight" title="${esc(TX_M[k].d)}">${TX_M[k].l}</th>`).join('')}<th class="px-2 leading-tight" title="Va à l'abattage quand il voit le flop">Abattage</th><th class="px-2 leading-tight" title="Résultat moyen en BB, all-in ajustés, têtes comprises (la part des têtes est affichée dessous)">BB / main</th></tr></thead>
+                  <tbody>${row('all', 'Tous les flops')}${TXFAM.map(f => row(f.k, f.l)).join('')}</tbody></table></div>
+                <div class="text-[11px] text-slate-500 px-1 pt-2">Touche une ligne : définition, comparaison détaillée et mains à revoir. ▲▼ = écart net avec la référence. « att. » = part de la famille parmi tous les flops possibles. Moins de 5 occasions : case vide. BB / main = résultat all-in ajusté, têtes comprises ; « têtes » = la part qui vient des têtes.</div>
+              </div>
+              <div id="txDet" class="rounded-2xl bg-slate-900/80 border border-white/10 p-3 min-w-0"></div>
+            </div>
+            <details id="txGtoBox" ${gOpen ? 'open' : ''} class="rounded-2xl bg-slate-900/80 border border-white/10 p-3"><summary class="cursor-pointer min-h-[44px] flex items-center font-bold text-sm">Valeurs GTO de secours pour ce spot <span class="text-slate-400 font-normal text-xs ml-2">(${TX_FLOP[TX.flop]} · ${TX_ROLE[TX.role]}${TX.pos !== 'all' ? ' · ' + (TX.pos === 'ip' ? 'en position' : 'hors position') : ''})</span></summary>
+              <p class="text-xs text-slate-400 my-2">En mode GTO, l'app prend d'abord les fichiers solver des onglets 📐 Postflop 3-way et 🤝 Postflop HU : la fréquence y est calculée sur les flops que tu as réellement joués. Pour les spots qu'ils ne couvrent pas (flop à 3, pots limpés…), saisis ici les fréquences de tes solves Rocket, par famille, en %. Rien n'est prérempli. Ces solves sont en cEV : ils ne tiennent pas compte des têtes. Les valeurs saisies partent avec « Exporter BDD ».</p>
+              <div class="overflow-x-auto"><table class="text-sm"><thead><tr class="text-[10.5px] uppercase text-slate-400"><th class="text-left pr-3 py-1">Famille</th>${cols.map(k => `<th class="px-1">${TX_M[k].l}</th>`).join('')}</tr></thead><tbody>${TXFAM.map(f => `<tr><td class="pr-3 py-1 font-semibold whitespace-nowrap">${f.l}</td>${cols.map(k => `<td class="px-1"><input type="number" inputmode="decimal" min="0" max="100" step="1" data-txg="${f.k}|${k}" value="${(gtoSp[f.k] || {})[k] ?? ''}" class="w-20 min-h-[44px] px-2 rounded-lg bg-slate-800 border border-white/10 text-center"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+              <div class="flex flex-wrap gap-2 mt-3"><button data-tx="gexp" class="min-h-[44px] px-4 rounded-xl bg-slate-700 text-sm font-semibold">⬇ Exporter le CSV (tous les spots)</button><label for="txGtoIn" class="min-h-[44px] px-4 rounded-xl bg-slate-700 text-sm font-semibold inline-flex items-center cursor-pointer">⬆ Importer un CSV</label><input type="file" id="txGtoIn" accept=".csv,.txt,text/csv,text/plain" hidden><button data-tx="gclr" class="min-h-[44px] px-4 rounded-xl bg-slate-800 text-sm text-slate-300">Effacer ce spot</button></div>
+              <p class="text-[11px] text-slate-500 mt-2">CSV, séparateur « ; » : <code>spot;famille;métrique;valeur</code>, une valeur par ligne. Spot = <code>flop|rôle|position</code>, par exemple <code>3M2|L|oop</code> (flop : 3M2, 3M3, HU ; rôle : A relanceur, C payeur, L pot limpé ; position : all, ip, oop). Familles : ${TXFAM.map(f => f.k).join(', ')}. Métriques : ${Object.keys(TX_M).join(', ')}.</p>
+            </details>`;
+            txDetail(D);
+        }
+        function txDetail(D) {
+            const el = document.getElementById('txDet'); if (!el) return; const f = TX.fam === 'all' ? null : TXFK[TX.fam], fk = TXFK[TX.fam] ? TX.fam : 'all';
+            const a = txGet(D.SU, TX.role, fk), kind = txBarKind(), rb = txRefBar(D, fk);
+            const big = (lab, cnt, keys, n) => { const t = cnt.reduce((s, v) => s + v, 0); return `<div class="mb-2"><div class="flex justify-between text-xs text-slate-400 mb-1"><span class="font-bold text-slate-200">${esc(lab)}</span><span>${Math.round(n)} ${n > 1 ? 'flops' : 'flop'}</span></div>${txBar(cnt, keys, 'h-8')}<div class="flex flex-wrap gap-x-3 text-[11px] text-slate-400 mt-1">${t ? cnt.map((v, i) => v / t >= .005 ? `<span>${keys[i][1].split(' ')[0]} <b class="text-slate-200">${Math.round(100 * v / t)} %</b></span>` : '').join('') : ''}</div></div>`; };
+            const bars = (kd) => { const keys = kd === 'F' ? TX_BF : TX_BV, mine = kd === 'F' ? a.fa : a.fv, n = mine.reduce((s, v) => s + v, 0); if (!n) return '';
+                const rb2 = kd === kind ? rb : null, ref = rb2 ? big(rb2.lab, rb2.cnt, keys, rb2.n) : '';
+                return `<div class="mt-3"><div class="text-[11px] uppercase text-slate-400 font-bold mb-1">${kd === 'F' ? 'Quand personne n\'a misé' : TX.role === 'L' ? 'Face à la première mise' : 'Face au c-bet'}</div>${big(txWho(), mine, keys, n)}${ref}</div>`; };
+            const L = a.L.slice().sort((x, y) => (x.ev + x.bty) - (y.ev + y.bty)), sh = L.slice(0, 14);
+            el._ks = L.slice(0, 60);
+            const cvB = R => `<span class="text-[10px] ${R.cov === 'c' ? 'text-emerald-300' : 'text-rose-300'}">${R.cov === 'c' ? 'couvre' : 'couvert'}</span>`;
+            el.innerHTML = `${f ? `<div class="flex items-start justify-between gap-2"><div><div class="font-black text-lg">${f.l}</div><div class="text-sm text-slate-300">${esc(f.d)}</div></div><div class="text-right text-[11px] text-slate-400 shrink-0">${Math.round(100 * txTheo()[fk])} % des flops<br>possibles</div></div>
+              <div class="flex flex-wrap gap-3 mt-2">${f.ex.map(x => `<span class="inline-flex gap-0.5">${txCards(x, true)}</span>`).join('')}</div>` : '<div class="font-black text-lg">Tous les flops</div><div class="text-sm text-slate-400">Touche une famille dans le tableau pour la détailler. En dessous : tes mains les plus coûteuses, toutes familles confondues.</div>'}
+              ${bars('F')}${TX.role !== 'A' ? bars('V') : ''}
+              <div class="mt-3 text-sm"><b>${L.length}</b> ${L.length > 1 ? 'mains' : 'main'} · les plus coûteuses d'abord (BB, all-in ajustés, têtes comprises)</div>
+              <div class="mt-2 space-y-1.5 max-h-[460px] overflow-y-auto pr-1">${sh.length ? sh.map((R, i) => { const v = R.ev + R.bty; return `<button data-txrp="${i}" class="w-full flex items-center gap-2 min-h-[48px] px-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-left"><span class="inline-flex gap-0.5 shrink-0">${txCards(R.h.board.split(' ').slice(0, 3).join(' '))}</span><span class="text-[11px] text-slate-400 w-16 shrink-0 leading-tight"><span class="whitespace-nowrap">${R.pos}${R.ip ? ' · IP' : ''}</span><br>${cvB(R)}</span><span class="flex-1 text-[12px] text-slate-200 truncate">${esc(R.sum)}${TX.who !== 'me' ? ` <span class="text-slate-500">· ${esc(R.p)}</span>` : ''}</span><span class="font-bold text-[13px] ${v >= 0 ? 'text-emerald-400' : 'text-rose-400'} shrink-0">${v >= 0 ? '+' : ''}${v.toFixed(1)}</span></button>`; }).join('') : '<div class="text-sm text-slate-500">Aucune main.</div>'}</div>
+              ${sh.length ? `<button data-tx="rpall" class="mt-2 min-h-[44px] w-full rounded-xl bg-indigo-600 text-white text-sm font-bold">▶ Tout revoir dans le replayer (${Math.min(L.length, 60)})</button>` : ''}`;
+        }
+        function txOpen(k) { const el = document.getElementById('txDet'), L = el && el._ks; if (!L || !L[k]) return; const R = L[k];
+            startReplay(R.h, null, { list: L.map((_, j) => j), cur: k, open: txOpen }, { focus: 'flop', who: R.p, ctx: `Textures : <b>${TXFK[R.fam].l}</b> · ${TX_ROLE[R.role]} · ${R.pos}${R.ip ? ' (en position)' : ''} · ${R.cov === 'c' ? 'couvre' : 'couvert'} · ${esc(R.p)} : ${esc(R.sum)}` }); }
+        function txCsv() { const r = ['spot;famille;metrique;valeur']; Object.keys(TX.gto).forEach(s => Object.keys(TX.gto[s]).forEach(f => Object.keys(TX.gto[s][f]).forEach(k => r.push([s, f, k, TX.gto[s][f][k]].join(';'))))); return r.join('\n'); }
+        function txParseCsv(t) { let n = 0; t.split(/\r?\n/).forEach(l => { const p = l.split(/[;\t]/).map(x => x.trim().replace(/^"|"$/g, '')); if (p.length < 4 || !/^(3M2|3M3|HU|all)\|[ACL]\|(all|ip|oop)$/.test(p[0]) || !TXFK[p[1]] || !TX_M[p[2]]) return; const v = parseFloat(p[3].replace(',', '.')); if (!isFinite(v)) return; ((TX.gto[p[0]] = TX.gto[p[0]] || {})[p[1]] = TX.gto[p[0]][p[1]] || {})[p[2]] = Math.max(0, Math.min(100, v)); n++; }); return n; }
+        function txBind() {
+            const box = document.getElementById('txBox'); if (!box || box._b) return; box._b = 1;
+            box.addEventListener('click', e => {
+                txSync();
+                const rp = e.target.closest('[data-txrp]'); if (rp) return txOpen(+rp.dataset.txrp);
+                const b = e.target.closest('[data-tx]'); if (!b) return; const a = b.dataset.tx, v = b.dataset.v;
+                if (a === 'who') { TX.who = v; if (v === 'field' && TX.ref === 'field') TX.ref = 'none'; if (v !== 'field' && TX.ref === 'none') TX.ref = 'field'; }
+                else if (a === 'flop' || a === 'role' || a === 'pos' || a === 'cov' || a === 'ref') TX[a] = v;
+                else if (a === 'fam') { TX.fam = v; txSave(); txDetail(txAgg(playerSelect.value)); box.querySelectorAll('tr[data-tx="fam"]').forEach(r => { const on = r.dataset.v === v; r.classList.toggle('bg-indigo-500/20', on); r.classList.toggle('outline', on); r.classList.toggle('outline-2', on); r.classList.toggle('outline-amber-400', on);
+                    const td = r.firstElementChild; if (td) { td.classList.remove('bg-[#2a2f55]', 'bg-[#172033]', 'bg-[#0f172a]'); td.classList.add(on ? 'bg-[#2a2f55]' : r.dataset.v === 'all' ? 'bg-[#172033]' : 'bg-[#0f172a]'); } }); if (innerWidth < 1330) document.getElementById('txDet').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+                else if (a === 'rpall') return txOpen(0);
+                else if (a === 'gexp') { const bl = new Blob([txCsv()], { type: 'text/csv' }), x = document.createElement('a'); x.href = URL.createObjectURL(bl); x.download = 'gto_textures_trident.csv'; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(x.href), 4000); return; }
+                else if (a === 'gclr') delete TX.gto[txSpot()];
+                else return;
+                txSave(); renderTx();
+            });
+            box.addEventListener('change', async e => {
+                txSync(); const t = e.target;
+                if (t.id === 'txPl') { TX.player = t.value.trim(); txSave(); return setTimeout(() => { try { renderTx(); } catch (er) { console.error(er); } }, 0); }
+                if (t.dataset && t.dataset.txg) { const [f, k] = t.dataset.txg.split('|'), sp = txSpot(), v = parseFloat(String(t.value).replace(',', '.')); const o = ((TX.gto[sp] = TX.gto[sp] || {})[f] = TX.gto[sp][f] || {}); if (isFinite(v)) o[k] = Math.max(0, Math.min(100, v)); else delete o[k]; txSave(); if (TX.ref === 'gto') setTimeout(() => { try { renderTx(); } catch (er) { console.error(er); } }, 0); return; }
+                if (t.id === 'txGtoIn') { const f = t.files[0]; t.value = ''; if (!f) return; const n = txParseCsv(await f.text()); txSave(); alert(n ? n + ' valeurs GTO importées.' : 'Aucune valeur reconnue dans ce CSV.'); renderTx(); }
+            });
+        }
+        {
+            const st = document.createElement('style'); st.textContent = '.tx-grid{grid-template-columns:minmax(0,1fr)}@media (min-width:1330px){.tx-grid{grid-template-columns:minmax(0,1fr) 360px}}@media (min-width:1500px){.tx-grid{grid-template-columns:minmax(0,1fr) 420px}}#txBox tr[data-tx=fam] td{height:58px}'; document.head.appendChild(st);
+            const _rpT = renderPro; renderPro = function (h) { _rpT(h); try { if (tabOn('tx')) renderTx(); } catch (e) { console.error(e); } };
+        }
     </script>
 </body>
 </html>
