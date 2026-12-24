@@ -8868,7 +8868,7 @@
             .mtLight .text-indigo-200{color:#3730a3 !important}`; document.head.appendChild(st); }
         // --- 89. MODE TABLE (tablette) : sièges physiques, bouton déplaçable, têtes en BB selon le niveau, grille 13×13 ---
         // S'appuie sur le moteur du simulateur (simCalc) : mêmes fréquences, mêmes primes, même best response.
-        const MT_STK = [5, 8, 10, 13, 16, 20, 25, 30], MT_BB = [20, 25, 30, 40, 50, 60, 80, 100], MT_HD = [1, 2.5, 3.75, 5, 7.5, 10];
+        const MT_STK = [8, 10, 13, 16, 20, 25, 30], MT_BB = [20, 25, 30, 40, 50, 60, 80], MT_HD = [1, 2.5, 3.75, 5, 7.5, 10];
         const MT_COL = { shove: '#dc2626', call: '#059669', fold: '#1e293b', lim: '#b45309' };
         const mtSt = () => { const o = settingsX.mt = settingsX.mt || {}; o.fmt = o.fmt || '3-max'; o.btn = o.btn ?? 0; o.st = o.st || [25, 25, 25]; o.hd = o.hd || [2.5, 2.5, 2.5];
             o.tg = o.tg || ['me', 'field', 'field']; o.sit = o.sit || null; o.bbc = o.bbc || 20; o.buy = o.buy ?? 5; o.start = o.start || 500; o.on = o.on !== false; o.hand = o.hand || ''; o.ref = o.ref || 'field';
@@ -9015,15 +9015,15 @@
                 : `<div class="relative w-full rounded-[44%] border-[6px] border-amber-900/70 bg-gradient-to-b from-emerald-800 to-emerald-950" style="aspect-ratio:16/11;min-height:386px;max-height:52vh">
                         <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-emerald-100/70 text-[11px] leading-tight">${flopV ? mpFeltHtml() : `${o.fmt === 'HU' ? 'heads-up' : '3-way'}<br>${o.bbc / 2}/${o.bbc}${(o.ante != null ? +o.ante : ANTE) > 0 ? ' + ante' : ''}`}</div>
                         ${mtPts().map(([k, x, top]) => `<div class="absolute w-[46%] max-w-[228px]" style="left:${x}%;${top ? 'top:2.5%' : 'bottom:2.5%'};transform:translateX(-50%)">${mtSeat(k)}</div>`).join('')}</div>`;
-            const T = mtTgt(), row = (lab, html) => `<div class="flex flex-wrap items-center gap-1.5 mt-1.5"><span class="w-20 shrink-0 text-[11px] uppercase font-bold ${T != null ? 'text-yellow-300' : 'text-slate-400'}">${lab}</span>${html}</div>`;
+            const T = mtTgt(), row = (lab, html) => `<div class="flex flex-wrap items-center gap-1.5 mt-1.5"><span class="w-16 shrink-0 text-[11px] uppercase font-bold ${T != null ? 'text-yellow-300' : 'text-slate-400'}">${lab}</span>${html}</div>`;
             const hit = (k, v) => T != null ? Math.abs(o[k][T] - v) < .01 : o[k].slice(0, n).every(x => Math.abs(x - v) < .01);
             const chip = (k, lab, on) => `<button data-mt="seat" data-v="${k}" class="px-3 h-11 rounded-xl text-[13px] font-black ${on ? 'bg-yellow-300 text-slate-900' : 'mt-btn bg-slate-800 text-slate-200'}">${lab}</button>`;
-            const ctrl = `<div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="w-20 shrink-0 text-[11px] uppercase font-bold text-slate-400">Modifie</span>
+            const ctrl = `<div class="flex flex-wrap items-center gap-1.5 mt-2"><span class="w-16 shrink-0 text-[11px] uppercase font-bold text-slate-400">Modifie</span>
                     ${chip('all', 'Tous', T == null)}${mtPts().map(([k]) => chip(k, mtPosOf(k), T === k)).join('')}
                     <span class="text-[11px] text-slate-500 ml-1">${T != null ? 'les boutons ci-dessous ne changent que ' + mtPosOf(T) : 'les boutons ci-dessous changent les ' + n + ' sièges'}</span></div>
-                ${row(T != null ? 'Stack ' + mtPosOf(T) : 'Stacks', `${tb('next', null, 'D ➜ Suivant', true, 'bg-amber-500 text-slate-900')}` + MT_STK.map(v => `<button data-mt="all" data-v="${v}" class="w-11 h-11 rounded-xl text-[15px] font-bold ${hit('st', v) ? 'bg-indigo-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${v}</button>`).join('') + `<input data-mt="stIn" type="number" step="any" min="0.5" placeholder="${T != null ? mtF1(o.st[T]) : 'BB'}" class="w-20 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-white" aria-label="Stack exact en BB">`)}
-                ${row('Blindes', MT_BB.map(v => `<button data-mt="bb" data-v="${v}" class="px-2 h-11 rounded-xl text-[13px] font-bold ${o.bbc === v ? 'bg-sky-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${v / 2}/${v}</button>`).join('') + `<input data-mt="bbIn" type="number" step="any" min="1" placeholder="${o.bbc}" class="w-20 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-white" aria-label="Grosse blinde en jetons">`)}
-                ${row(T != null ? 'Tête ' + mtPosOf(T) : 'Têtes', MT_HD.map(v => `<button data-mt="allhd" data-v="${v}" class="px-2 h-11 rounded-xl text-[13px] font-bold ${hit('hd', v) ? 'bg-amber-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${mtF1(v)} €</button>`).join('') + `<input data-mt="hdIn" type="number" step="any" min="0" placeholder="${T != null ? mtF1(o.hd[T]) : '€'}" class="w-20 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-amber-300" aria-label="Tête exacte en euros">`)}`;
+                ${row(T != null ? 'Stack ' + mtPosOf(T) : 'Stacks', `${tb('next', null, 'D ➜ Suivant', true, 'bg-amber-500 text-slate-900')}` + MT_STK.map(v => `<button data-mt="all" data-v="${v}" class="w-10 h-11 rounded-xl text-[15px] font-bold ${hit('st', v) ? 'bg-indigo-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${v}</button>`).join('') + `<input data-mt="stIn" type="number" step="any" min="0.5" placeholder="${T != null ? mtF1(o.st[T]) : 'BB'}" class="w-16 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-white" aria-label="Stack exact en BB">`)}
+                ${row('Blindes', MT_BB.map(v => `<button data-mt="bb" data-v="${v}" class="px-2 h-11 rounded-xl text-[13px] font-bold ${o.bbc === v ? 'bg-sky-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${v / 2}/${v}</button>`).join('') + `<input data-mt="bbIn" type="number" step="any" min="1" placeholder="${o.bbc}" class="w-16 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-white" aria-label="Grosse blinde en jetons">`)}
+                ${row(T != null ? 'Tête ' + mtPosOf(T) : 'Têtes', MT_HD.map(v => `<button data-mt="allhd" data-v="${v}" class="px-2 h-11 rounded-xl text-[13px] font-bold ${hit('hd', v) ? 'bg-amber-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${mtF1(v)} €</button>`).join('') + `<input data-mt="hdIn" type="number" step="any" min="0" placeholder="${T != null ? mtF1(o.hd[T]) : '€'}" class="w-16 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-amber-300" aria-label="Tête exacte en euros">`)}`;
             const sits = mtSits();
             const line = `<div class="mt-surf rounded-2xl bg-slate-900/80 border border-white/10 p-2 mt-3">
                 <div class="text-[11px] uppercase font-bold text-slate-400 px-1 mb-1.5">Ce qui se passe avant ma décision</div>
@@ -9049,11 +9049,11 @@
             const r = C.r || {}, aggC = (r.agg || '').toLowerCase() === 'call' ? 'call' : 'shove', sitLab = (sits.find(x => x[0] === o.sit) || ['', ''])[1];
             const solvBtn = mcRefBar(o, tb);
             const body = flopV ? mpBody(seats, ctrl, hero) : `<div class="grid gap-4 ${o.bigGrid ? '' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]'} items-start">
-                    <div>${seats}${ctrl}${line}</div>
+                    <div>${seats}${mtSitStrip(sits, o)}${ctrl}${line}</div>
                     <div class="space-y-2">
                         ${solvBtn}
                         <div class="mt-surf rounded-2xl bg-slate-900/80 border border-white/10 p-2">
-                            <div class="text-[15px] font-black text-indigo-200 leading-tight">${esc(sitLab)}</div>
+                            ${mtSitSelect(sits, o, sitLab)}
                             <div class="text-[11px] text-slate-400">${o.fmt === 'HU' ? 'heads-up' : '3-way'} · ${mtPosOf(0)} · ${mtF1(Math.min(+o.st[0], Math.max(...o.st.slice(1, n))))} BB effectifs · blindes ${o.bbc / 2}/${o.bbc}</div>
                             <div class="flex flex-wrap gap-1.5 mt-2">${tb('fav', null, '★ Favori', false)}${tb('panel', 'set', '📝 Note', mtPanel === 'set')}${tb('panel', 'near', '🔎 Mes mains', mtPanel === 'near')}</div></div>
                         ${mcSumBox(C, MC)}
@@ -12660,6 +12660,45 @@ function txRsRef(f, k) {
         try { nav5Setup(); } catch (e) { console.error('nav5', e); }
         { const _stN = showTab; showTab = function (t) { _stN.apply(this, arguments); try { nav5Sweep(); navSync(); navShow(t); nav5Lab(); } catch (e) { console.error('nav5', e); } }; }
         try { navSync(); navShow('today'); nav5Lab(); } catch (e) { }
+        // ---- Mode table : stack rapide par rapport à moi (= / Gros / Petit) et bandeau des situations ----
+        const MT_REL = { eq: [1, '='], big: [1.6, '▲ Gros'], small: [0.6, '▼ Petit'] };
+        const mtRelOf = o => (o.rel && typeof o.rel === 'object') ? o.rel : (o.rel = {});
+        const mtRelApply = () => { const o = mtSt(), R = mtRelOf(o), me = +o.st[0] || 0; if (!me) return;
+            for (let k = 1; k < mtN(); k++) { const r = MT_REL[R[k]]; if (r) o.st[k] = Math.max(1, Math.round(2 * me * r[0]) / 2); } };
+        { const _ms = mtSeat; mtSeat = function (k, mini) {
+            const h = _ms.apply(this, arguments); if (k === 0) return h;
+            const o = mtSt(), cur = mtRelOf(o)[k] || '';
+            const b = (id, lab, tip) => `<button data-mt="rel" data-k="${k}" data-v="${id}" title="${tip}" class="flex-1 h-9 rounded-lg text-[12px] font-black ${cur === id ? 'bg-yellow-300 text-slate-900' : 'mt-btn bg-slate-800 text-slate-200'}">${lab}</button>`;
+            const row = `<div class="flex gap-1 mt-1">${b('eq', '=', 'Même stack que moi')}${b('big', '▲ Gros', 'Il me couvre : 1,6 fois mon stack')}${b('small', '▼ Petit', 'Je le couvre : 0,6 fois mon stack')}</div>`;
+            const i = h.lastIndexOf('<div class="grid grid-cols-2 gap-1 mt-1">'); return i < 0 ? h : h.slice(0, i) + row + h.slice(i);
+        }; }
+        { const _rq = renderMT; renderMT = function () { try { mtRelApply(); } catch (e) { } return _rq.apply(this, arguments); }; }
+        // les réglages manuels d'un siège annulent son lien « = / Gros / Petit »
+        document.addEventListener('click', ev => {
+            const b = ev.target.closest('[data-mt]'), box = document.getElementById('mtBox'); if (!b || !box || !box.contains(b)) return;
+            const o = mtSt(), a = b.dataset.mt, k = +b.dataset.k, R = mtRelOf(o);
+            if (a === 'rel') { ev.stopPropagation(); mtPush(); const v = b.dataset.v; if (R[k] === v) delete R[k]; else R[k] = v;
+                settingsSave(); _mtC = null; try { renderMT(); } catch (e) { console.error(e); } return; }
+            if ((a === 'st+' || a === 'st-') && k > 0) delete R[k];
+            if (a === 'all') { const T = mtTgt(); if (T == null) o.rel = {}; else if (T > 0) delete R[T]; }
+        }, true);
+        document.addEventListener('change', ev => {
+            const b = ev.target.closest('[data-mt]'), box = document.getElementById('mtBox'); if (!b || !box || !box.contains(b)) return;
+            const o = mtSt(), a = b.dataset.mt;
+            if (a === 'stIn') { const T = mtTgt(); if (T == null) o.rel = {}; else if (T > 0) delete mtRelOf(o)[T]; return; }
+            if (a === 'sitSel') { ev.stopPropagation(); o.sit = b.value || null; mtCell = null; settingsSave(); _mtC = null; setTimeout(() => { try { renderMT(); } catch (e) { console.error(e); } }, 0); }
+        }, true);
+        // libellé court d'une situation pour le bandeau
+        const mtSitShort = lab => String(lab).replace(/^J[’']ouvre : open, limp ou tapis$/, 'J’ouvre').replace(/Je min-raise/g, 'MR').replace(/Je limpe/g, 'Limp').replace(/Je relance/g, 'Relance').replace(/, /g, ' → ');
+        function mtSitStrip(sits, o) {
+            const G = [['pv:t:', '3-way'], ['pv:b:', 'BvB'], ['pv:h:', 'HU'], ['', 'Tapis']]; let h = '';
+            G.forEach(([pre, t]) => { const L = sits.filter(([id]) => pre ? id.startsWith(pre) : !id.startsWith('pv:')); if (!L.length) return;
+                h += `<span class="shrink-0 self-center text-[10px] uppercase font-bold text-slate-500 px-1">${t}</span>` + L.map(([id, lab]) => `<button data-mt="sit" data-v="${id}" title="${esc(lab)}" class="shrink-0 h-10 px-3 rounded-xl text-[12px] font-bold whitespace-nowrap ${o.sit === id ? 'bg-indigo-600 text-white ring-2 ring-white/40' : 'mt-btn bg-slate-800 text-slate-200'}">${esc(mtSitShort(lab))}</button>`).join(''); });
+            return `<div class="mt-surf rounded-2xl bg-slate-900/80 border border-white/10 px-1.5 py-1.5 mt-2"><div class="flex gap-1.5 overflow-x-auto" style="-webkit-overflow-scrolling:touch;scrollbar-width:thin">${h}</div></div>`;
+        }
+        function mtSitSelect(sits, o, lab) {
+            return `<select data-mt="sitSel" aria-label="Choisir la situation" class="mt-sel w-full bg-transparent text-[15px] font-black text-indigo-200 leading-tight border-0 p-0 cursor-pointer">${sits.map(([id, l]) => `<option value="${esc(id)}" class="bg-slate-900 text-slate-100" ${o.sit === id ? 'selected' : ''}>${esc(l)} ▾</option>`).join('')}${sits.some(([id]) => id === o.sit) ? '' : `<option selected>${esc(lab || 'Choisis une situation')} ▾</option>`}</select>`;
+        }
     </script>
 </body>
 </html>
