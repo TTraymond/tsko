@@ -613,11 +613,11 @@
                     <label class="text-xs text-slate-300 flex items-center gap-1"><input id="bkOn" type="checkbox" checked> Intégrer les bounties</label>
                     <label class="text-xs text-slate-400">Part encaissée <input id="bkShare" type="number" step="any" value="50" class="sel w-16"> %</label>
                     <label class="text-xs text-slate-400">Multiplicateur Token <select id="bkMult" class="sel"><option value="1">×1 (aucun)</option><option value="1.5">×1,5</option><option value="2">×2</option><option value="3">×3 (Légendaire 11+)</option><option value="5">×5</option></select></label>
-                    <label class="text-xs text-slate-400">Commission <input id="bkRake" type="number" step="any" value="10" class="sel w-16"> %</label>
+                    <label class="text-xs text-slate-400" title="Trident 5 € : 2 € prize pool + 2,5 € Space KO + 0,5 € de rake. Seule la part prize pool est représentée par les jetons.">Part prize pool du buy-in <input id="bkPP" type="number" step="any" value="40" class="sel w-16"> %</label>
                     <label class="text-xs text-slate-400">Part progressive comptée <input id="bkProg" type="number" step="any" value="0" class="sel w-16"> %</label>
                     <label class="text-xs text-slate-400">Stack de départ <input id="bkStart" type="number" step="any" value="500" class="sel w-20"> jetons</label>
                     <label class="text-xs text-slate-400">Ante <input id="bkAnte" type="number" step="0.005" min="0" max="0.5" placeholder="auto" class="sel w-20"> BB/joueur <span id="bkAnteAuto" class="text-slate-500"></span></label></div>
-                    <p class="text-[10px] text-slate-500 mt-2">Quand tu <b>couvres</b> l'adversaire et que sa tête est connue (HH), la prime espérée (P(gagner) × bounty converti en jetons = bounty € × (part encaissée + part progressive comptée × reste) × multiplicateur / (buy-in hors commission) × stack de départ) est ajoutée à la valeur de ton call ou de ton shove. Un call cEV-négatif mais rentable grâce au bounty n'est alors plus compté comme une erreur (marqué 💀). Appliqué à : Toi vs GTO, leaks par spot (calls face à un all-in) et trainer des all-ins. Si tu es couvert, aucun ajustement.</p></div>
+                    <p class="text-[10px] text-slate-500 mt-2">Quand tu <b>couvres</b> l'adversaire et que sa tête est connue (HH), la prime espérée (P(gagner) × bounty converti en jetons = bounty € × (part encaissée + part progressive comptée × reste) × multiplicateur / (part prize pool du buy-in, 2 € sur 5 € en Trident) × stack de départ) est ajoutée à la valeur de ton call ou de ton shove. Un call cEV-négatif mais rentable grâce au bounty n'est alors plus compté comme une erreur (marqué 💀). Appliqué à : Toi vs GTO, leaks par spot (calls face à un all-in) et trainer des all-ins. Si tu es couvert, aucun ajustement.</p></div>
                 <div class="pc"><div class="h3t">Toi vs GTO (heads-up, ≤ 15 BB)</div><div id="gto-you" class="text-sm"></div>
                     <div id="gto-list" class="mt-4"></div></div>
                 <div class="pc"><div class="flex flex-wrap gap-2 items-center mb-4"><div class="h3t !mb-0">Grille de mains (spot choisi ci-dessus)</div>
@@ -2153,7 +2153,7 @@
             const seat = (p, k) => { const out = st.folded.includes(p), cards = p === hero ? h.hole[1] : st.shown[p], act = st.who === p;
                 return `<div class="absolute ${at[k]} text-center ${out ? 'opacity-40' : ''}"><div class="inline-block bg-slate-900/90 border ${act ? 'border-amber-400 ring-2 ring-amber-400/60' : 'border-slate-600'} rounded-xl px-4 py-2 min-w-[130px]">
                     <div class="text-xs font-bold ${p === hero ? 'text-indigo-300' : 'text-slate-200'}">${esc(p)} <span class="text-[10px] text-slate-400">${pos(p)}</span></div>
-                    <div class="my-1">${cards ? cardsH(cards) : backH + ' ' + backH}</div><div class="text-xs text-slate-300">${st.stk[p]} <span class="text-slate-500">(${(st.stk[p] / bb).toFixed(1)} BB)</span></div>${h.bounty && h.bounty[p] != null ? `<div class="text-[10px] text-rose-300">💀 ${h.bounty[p]}€</div>` : ''}</div>
+                    <div class="my-1">${cards ? cardsH(cards) : backH + ' ' + backH}</div><div class="text-xs text-slate-300">${st.stk[p]} <span class="text-slate-500">(${(st.stk[p] / bb).toFixed(1)} BB)</span></div>${tkHtml(h, p)}</div>
                     ${st.bet[p] ? `<div class="mt-1 text-xs font-bold text-amber-300">● ${st.bet[p]} <span class="text-amber-500/70">(${(st.bet[p] / bb).toFixed(1)} BB)</span></div>` : ''}</div>`; };
             const bdc = (h.board || '').split(' ').filter(Boolean), btn = (f, t, c = 'bg-slate-700') => `<button onclick="${f}" class="${c} hover:bg-slate-600 px-3 py-1.5 rounded-lg text-sm font-semibold">${t}</button>`;
             let side;
@@ -4192,7 +4192,7 @@
             const buy = v('kBuy'), start = v('kStart'), pot = v('kPot'), call = v('kCall'), bty = v('kBty'), share = v('kShare') / 100, mult = v('kMult'), cover = document.getElementById('kCover').value === '1';
             const el = document.getElementById('ko-calc'); if (!el) return;
             if (!(call > 0) || !(pot > 0)) { el.innerHTML = '<span class="text-slate-500">Renseigne le pot et le montant à payer.</span>'; return; }
-            const bc = cover && buy > 0 ? bty * share * mult / buy * start : 0, r0 = call / (pot + call), r1 = call / (pot + call + bc), disc = (r0 - r1) * 100;
+            const bc = cover && buy > 0 ? bty * share * mult / bkBuy(buy) * start : 0, r0 = call / (pot + call), r1 = call / (pot + call + bc), disc = (r0 - r1) * 100;
             const verdict = r1 <= .30 ? '<span class="text-emerald-300 font-bold">Call très large : proche de ATC (any two cards) contre un shove large.</span>' : r1 <= .40 ? '<span class="text-emerald-300">Call large : toute main avec un As, paires, broadways.</span>' : r1 <= .50 ? '<span class="text-amber-300">Call standard élargi.</span>' : '<span class="text-rose-300">Call serré : il faut une main dominante.</span>';
             el.innerHTML = `<div class="grid grid-cols-3 gap-2 mb-2">
                 <div class="stat-box rounded-xl p-3 text-center"><div class="text-[10px] uppercase text-slate-400">Sans bounty</div><div class="text-2xl font-black text-slate-200">${(100 * r0).toFixed(1)}%</div></div>
@@ -4476,7 +4476,7 @@
             const eq = trEq(cidx(cell(h.hole[1])), shoveRangeOf(h, hero, vill, Math.min(h.stacks[hero], h.stacks[vill]) / bb)), r0 = X / (pot + X), r1 = X / (pot + X + bc);
             return { vill, bc, eq, r0, r1, ok: eq >= r1 };
         }
-        ['bkOn', 'bkShare', 'bkRake', 'bkProg', 'bkMult', 'bkStart'].forEach(id => document.getElementById(id).addEventListener('change', () => triggerAnalysis()));
+        ['bkOn', 'bkShare', 'bkPP', 'bkProg', 'bkMult', 'bkStart'].forEach(id => document.getElementById(id).addEventListener('change', () => triggerAnalysis()));
     
         // --- 23. ENTRAÎNEMENT : spots aléatoires issus des HH sur table virtuelle ---
         let skHist = [], skS = null, skPoolCache = [];
@@ -4605,7 +4605,7 @@
                     <div class="text-xs font-bold ${me ? 'text-indigo-300' : 'text-slate-200'}">${me ? 'Toi' : esc(p)} <span class="text-[10px] text-slate-400">${posOf(h, p)}</span></div>
                     ${me ? '' : `<div class="my-0.5">${tagOf(p)}</div>`}
                     <div class="my-1">${me ? `<span class="text-lg">${cardsH(h.hole[1])}</span>` : backH + ' ' + backH}</div>
-                    <div class="text-xs text-slate-300">${(st.stk[p] / bb).toFixed(1)} BB <span class="text-slate-500">(${st.stk[p]})</span></div>${h.bounty && h.bounty[p] != null ? `<div class="text-[10px] text-rose-300">💀 ${h.bounty[p]}€</div>` : ''}</div>
+                    <div class="text-xs text-slate-300">${(st.stk[p] / bb).toFixed(1)} BB <span class="text-slate-500">(${st.stk[p]})</span></div>${tkHtml(h, p)}</div>
                     ${st.bet[p] ? `<div class="mt-1 text-xs font-bold text-amber-300">● ${(st.bet[p] / bb).toFixed(1)} BB</div>` : ''}</div>`; };
             const bdc = (h.board || '').split(' ').filter(Boolean), maxB = Math.max(0, ...Object.values(st.bet)), toCall = Math.min(st.stk[hero], maxB - (st.bet[hero] || 0));
             const log = steps.slice(1, Math.max(1, dec)).map(x => x.text);
@@ -4652,7 +4652,7 @@
             try { if (t === 'ko') renderKO(hero); else if (t === 'xp') renderXP(hero); else if (t === 'sktrain') renderSkSetup(hero); else if (t === 'dara') renderDara(hero); } catch (e) { console.error('sko ' + t, e); }
             if (['ko', 'xp', 'sktrain', 'dara'].every(x => skoDone[x] === k)) skoDirty = false;
         }
-        const bkKey = () => { const g = id => { const e = document.getElementById(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; }; return [g('bkOn'), g('bkShare'), g('bkRake'), g('bkProg'), g('bkMult'), g('bkStart'), ANTE].join(','); };
+        const bkKey = () => { const g = id => { const e = document.getElementById(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; }; return [g('bkOn'), g('bkShare'), g('bkPP'), g('bkProg'), g('bkMult'), g('bkStart'), ANTE].join(','); };
 
         // Bounty ajouté à l'avantage des spots de l'entraînement Push/Fold (quand tu couvres l'adversaire)
         function trBty(s, ci) {
@@ -4716,7 +4716,7 @@
         function lkExplain(x) {
             let h = '';
             if (x.flag) h += `<div class="mt-2 text-rose-300">⚠ Leak probable : ${esc(x.flag)}${x.leakT ? ' (fréquence du field dans le même spot et la même texture)' : ''}.</div>`;
-            if (x.bj) h += `<div class="mt-2 text-amber-200">💀 Tu couvres ${esc(x.bj.vill)} (tête ${x.h.bounty[x.bj.vill]}€ ≈ ${Math.round(x.bj.bc)} jetons) · équité estimée ${(100 * x.bj.eq).toFixed(0)} % contre sa range de shove · requise ${(100 * x.bj.r0).toFixed(0)} % sans bounty → <b>${(100 * x.bj.r1).toFixed(0)} %</b> avec. ${x.bj.ok ? (x.bj.eq < x.bj.r0 ? '<b>Call justifié uniquement grâce au bounty</b>' : 'Call rentable même sans bounty') : '<b class="text-rose-300">Call trop large même avec le bounty</b>'}${x.raw && x.bj.ok ? ' : alerte de leak levée.' : '.'}</div>`;
+            if (x.bj) h += `<div class="mt-2 text-amber-200">💀 Tu couvres ${esc(x.bj.vill)} (token ${tkShort(x.h, x.bj.vill)} ≈ ${Math.round(x.bj.bc)} jetons) · équité estimée ${(100 * x.bj.eq).toFixed(0)} % contre sa range de shove · requise ${(100 * x.bj.r0).toFixed(0)} % sans bounty → <b>${(100 * x.bj.r1).toFixed(0)} %</b> avec. ${x.bj.ok ? (x.bj.eq < x.bj.r0 ? '<b>Call justifié uniquement grâce au bounty</b>' : 'Call rentable même sans bounty') : '<b class="text-rose-300">Call trop large même avec le bounty</b>'}${x.raw && x.bj.ok ? ' : alerte de leak levée.' : '.'}</div>`;
             if (x.key) h += `<div class="mt-2 text-xs text-slate-400">💡 ${x.focus === 'flop' ? flopAdvice(x.key) : spotAdvice(x.key)}</div>`;
             return h;
         }
@@ -4934,7 +4934,7 @@
                 out.push(`Check-raise flop ${cr.opp ? `<b>${(100 * cr.n / cr.opp).toFixed(0)} %</b> <span class="text-slate-500">(${cr.opp})</span>` : '—'}${crv.n ? ` · CR de valeur au SD (profil) <b>${(100 * crv.v).toFixed(0)} %</b> <span class="text-slate-500">(${crv.n})</span>` : ''}`); }
             // KO
             if (h.bounty && h.bounty[p] != null) { const cov = h.stacks[hero] >= h.stacks[p];
-                out.push(`💀 Tête <b>${h.bounty[p]}€</b> · ${cov ? '<span class="text-emerald-300">tu le couvres : sa prime est pour toi</span>' : '<span class="text-rose-300">il te couvre : il chasse ta tête, il paiera plus large</span>'}`); }
+                out.push(`💀 Token <b>${tkShort(h, p)}</b> · ${cov ? '<span class="text-emerald-300">tu le couvres : sa prime est pour toi</span>' : '<span class="text-rose-300">il te couvre : il chasse ta tête, il paiera plus large</span>'}`); }
             // plan d'exploitation
             const pln = rpPlanOf(hero, p, tg), it = pln.items.slice(0, 3);
             const plan = it.length ? `<div class="mt-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-2"><div class="text-[10px] uppercase font-bold text-amber-300 mb-1">Plan d'exploitation <span class="normal-case font-normal text-slate-500">· d'après ${esc(pln.src)}</span></div>${it.map(b => `<div class="text-xs text-slate-200 mb-1">• <span class="text-amber-200">${esc(b.area)}</span> — ${b.txt}</div>`).join('')}${pln.items.length > 3 ? `<details class="text-xs text-slate-400"><summary class="cursor-pointer text-indigo-300">+ ${pln.items.length - 3} autre(s)</summary>${pln.items.slice(3).map(b => `<div class="mb-1">• ${esc(b.area)} — ${b.txt}</div>`).join('')}</details>` : ''}</div>` : '';
@@ -5177,7 +5177,7 @@
         function arcHuntTarget() {
             const v = id => parseFloat((document.getElementById(id) || {}).value) || 0, share = (v('bkShare') || 50) / 100, mult = v('bkMult') || 1, start = v('bkStart') || 500, buy = 5;
             const S = arcRi(2, 15), bb = [20, 30, 40, 50, 60, 80, 100, 120][arcRi(0, 7)], cov = Math.random() < .7, heads = [2.5, 3.75, 5, 6.25, 7.5, 10, 12.5, 15], eur = heads[arcRi(0, 7)], mine = heads[arcRi(0, 4)];
-            const B = eur * share * mult / buy * start / bb, Bh = mine * share * mult / buy * start / bb, arr = cov ? solveKO(S, B, 0).call : solveKO(S, 0, Bh).call;
+            const B = eur * share * mult / bkBuy(buy) * start / bb, Bh = mine * share * mult / bkBuy(buy) * start / bb, arr = cov ? solveKO(S, B, 0).call : solveKO(S, 0, Bh).call;
             const d = arcDeal(Math.random() < .6 ? arr : null), val = arr[d.ci], eq = gto().winProb('edgeBB', d.ci, gto().solve(S).push), r0 = (S - 1 - ANTE) / (2 * S), r1 = cov ? (S - 1 - ANTE) / (2 * S + B) : r0;
             const names = (arcG && arcG.names) || [], nm = names.length ? names[arcRi(0, names.length - 1)] : ['Shark', 'Donk', 'Nit', 'Maniac', 'Fish'][arcRi(0, 4)];
             return { S, bb, cov, eur, mine, B, Bh, ...d, val, eq, r0, r1, nm, ok: val >= .8 ? ['call'] : val <= .2 ? ['fold'] : ['call', 'fold'] };
@@ -5261,9 +5261,9 @@
             el.innerHTML = `<div class="flex flex-wrap items-center gap-4 mb-3"><button onclick="arcMenu()" class="text-xs text-slate-400 hover:text-white">← Menu</button>${head}<div class="ml-auto text-sm">Spot ${G.i + 1}/${G.spots.length} · <b class="text-emerald-300">${okN}</b> ✓</div></div>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4"><div class="lg:col-span-2 rounded-3xl border-4 border-amber-900/50 bg-gradient-to-b from-emerald-800/60 to-emerald-950/80 p-5">
                     <div class="text-xs text-slate-300 mb-2"><span class="px-2 py-0.5 rounded bg-indigo-500/30">${skCAT[sp.cat]}</span> ${esc(sp.mu)} · ${sp.fmt} · ${sp.eff.toFixed(1)} BB · ${sp.st || 'Préflop'}</div>
-                    <div class="flex flex-wrap justify-center gap-3 mb-3">${opps.map(p => `<div class="bg-slate-900/90 border ${p === G.boss ? 'border-rose-500' : 'border-slate-600'} rounded-xl px-3 py-1 text-xs text-center ${st.folded.includes(p) ? 'opacity-40' : ''}"><b>${esc(p)}</b> <span class="text-slate-400">${posOf(h, p)}</span><div>${(st.stk[p] / bb).toFixed(1)} BB${h.bounty && h.bounty[p] != null ? ` · 💀 ${h.bounty[p]}€` : ''}</div>${st.bet[p] ? `<div class="text-amber-300 font-bold">● ${(st.bet[p] / bb).toFixed(1)} BB</div>` : ''}</div>`).join('')}</div>
+                    <div class="flex flex-wrap justify-center gap-3 mb-3">${opps.map(p => `<div class="bg-slate-900/90 border ${p === G.boss ? 'border-rose-500' : 'border-slate-600'} rounded-xl px-3 py-1 text-xs text-center ${st.folded.includes(p) ? 'opacity-40' : ''}"><b>${esc(p)}</b> <span class="text-slate-400">${posOf(h, p)}</span><div>${(st.stk[p] / bb).toFixed(1)} BB${tkTxt(h, p, ' · ')}</div>${st.bet[p] ? `<div class="text-amber-300 font-bold">● ${(st.bet[p] / bb).toFixed(1)} BB</div>` : ''}</div>`).join('')}</div>
                     <div class="text-center"><div class="flex gap-1 justify-center mb-1 min-h-[28px]">${[0, 1, 2, 3, 4].map(k => k < st.nb ? cardH(bd[k]) : '<span class="inline-block w-8 h-7 rounded border border-emerald-600/30"></span>').join('')}</div><div class="text-sm font-bold text-amber-200">Pot ${(st.pot / bb).toFixed(1)} BB${toCall > 0 ? ` · à payer ${(toCall / bb).toFixed(1)} BB` : ''}</div>
-                    <div class="mt-3 text-3xl">${cardsH(h.hole[1])}</div><div class="text-xs text-indigo-200">Toi · ${posOf(h, hero)} · ${(st.stk[hero] / bb).toFixed(1)} BB${h.bounty && h.bounty[hero] != null ? ` · 💀 ${h.bounty[hero]}€` : ''}</div></div>
+                    <div class="mt-3 text-3xl">${cardsH(h.hole[1])}</div><div class="text-xs text-indigo-200">Toi · ${posOf(h, hero)} · ${(st.stk[hero] / bb).toFixed(1)} BB${tkTxt(h, hero, ' · ')}</div></div>
                     <div class="flex flex-wrap justify-center gap-2 mt-4">${sp.acts.map((a, k) => `<button onclick="arcSeqPick('${a}')" class="${btn(a)} border px-5 py-3 rounded-xl font-bold text-white min-w-[100px]">${lab(a)}<span class="block text-[9px] font-normal text-slate-300/70">touche ${k + 1}</span></button>`).join('')}</div></div>
                 <div class="rounded-2xl border border-white/10 bg-slate-900/60 p-3 text-xs"><div class="text-slate-400 mb-1">Action</div>${log.map(t => `<div class="text-slate-300">${esc(t)}</div>`).join('') || '<div class="text-slate-500">Début de la main</div>'}<div class="text-indigo-300 font-bold mt-1">→ À toi</div>
                     ${G.kind === 'boss' && G.plan ? `<div class="mt-3 border-t border-white/10 pt-2"><div class="text-amber-300 font-bold mb-1">Plan contre ${esc(G.boss)}</div>${G.plan}</div>` : ''}</div></div>
@@ -5448,7 +5448,7 @@
             const badge = (st, p) => st === 'call' ? `<span class="tbadge" style="background:#0891b2">CALL ${trFmt1(Math.min(cfg.stk[p], cfg.stk.BTN))} BB</span>` : st === 'allin' ? `<span class="tbadge" style="background:#dc2626">ALL-IN ${trFmt1(cfg.stk[p])} BB</span>` : st === 'fold' ? '<span class="tbadge" style="background:#475569">FOLD</span>' : st === 'hero' ? '<span class="tbadge" style="background:#4f46e5">À toi</span>' : '';
             const seat = (p, x, y, me) => { const st = me ? 'hero' : act[p] || 'wait', v = res.V.find(q => q.pos === p);
                 return `<div class="tseat ${st === 'fold' ? 'fold' : ''} ${me ? 'hero' : ''}" style="left:${x}%;top:${y}%"><div class="tcards">${me ? (hc ? hc.map(c => trCard(c, true)).join('') : trBack() + trBack()) : st === 'fold' ? '' : trBack() + trBack()}</div>
-                    <div class="tname">${me ? esc(hero) : esc(simSrcLabel(cfg.seats[p], O))} <span class="text-[10px] opacity-70">${p}</span>${(fmt === 'HU' ? p === 'SB' : p === 'BTN') ? ' <span class="tdealer">D</span>' : ''}</div><div class="tstack">${trFmt1(cfg.stk[p])} BB · 💀 ${cfg.head[p]}€</div>
+                    <div class="tname">${me ? esc(hero) : esc(simSrcLabel(cfg.seats[p], O))} <span class="text-[10px] opacity-70">${p}</span>${(fmt === 'HU' ? p === 'SB' : p === 'BTN') ? ' <span class="tdealer">D</span>' : ''}</div><div class="tstack">${trFmt1(cfg.stk[p])} BB · 💀 N${tkLv(cfg.head[p], cfg.buy || 5)} · ${cfg.head[p]}€</div>
                     <div>${blind(p) ? `<span class="tbadge" style="background:#0e7490">${blind(p)}</span> ` : ''}${badge(st, p)}</div>${v ? `<div class="text-[11px] text-amber-200 mt-0.5">${v.what} ${v.f.p.toFixed(0)} % · ${v.cov ? '<span class="text-emerald-300">couvert par toi</span>' : '<span class="text-rose-300">te couvre</span>'}</div>` : ''}${me ? '' : simSeatEq(cfg, res, p, hc)}</div>`; };
             const pos2 = fmt === 'HU' ? [[50, 14]] : [[16, 28], [84, 28]], sh = Object.keys(act).find(p => act[p] === 'allin');
             const pot = order.reduce((t, p) => { const s0 = act[p]; return t + (s0 === 'allin' ? cfg.stk[p] : s0 === 'call' && sh ? Math.min(cfg.stk[p], cfg.stk[sh]) : (p === 'SB' ? .5 : p === 'BB' ? 1 : 0) + ANTE); }, 0);
@@ -5499,7 +5499,7 @@
         document.getElementById('simAll').addEventListener('input', e => { document.getElementById('simAllV').textContent = e.target.value + ' BB'; });
         document.getElementById('simAll').addEventListener('change', e => { const v = +e.target.value; ['BTN', 'SB', 'BB'].forEach(p => simSt.stk[p] = v); renderSim(); });
         ['simFmt', 'simPos', 'simSit', 'simCov', 'simBuy', 'simBB', 'simHand'].forEach(id => document.getElementById(id).addEventListener('change', renderSim));
-        ['bkShare', 'bkRake', 'bkProg', 'bkMult', 'bkStart'].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener('change', () => { if (tabOn('sim')) renderSim(); }); });
+        ['bkShare', 'bkPP', 'bkProg', 'bkMult', 'bkStart'].forEach(id => { const e = document.getElementById(id); if (e) e.addEventListener('change', () => { if (tabOn('sim')) renderSim(); }); });
     
         // --- 37. SIMULATEUR : valeur de l'adaptation, incertitude, jeu réel, laboratoire, scénarios ---
         const SIM_SCEN = { hu_sb: 'HU|SB|open', hu_bb: 'HU|BB|shove|SB', sb_open: '3-max|SB|open', bb_vs_sb: '3-max|BB|shove|SB', bb_vs_btn: '3-max|BB|shove|BTN', sb_vs_btn: '3-max|SB|shove|BTN', btn_open: '3-max|BTN|open' };
@@ -6051,7 +6051,7 @@
         const proDirty = new Set(); let proArgs = null;
         const PRO_R = { leaks: h => renderLeaks(h), field: h => renderField(h, proArgs.spins), study: h => renderStudy(h), pf: h => renderPF(h), hands: h => renderHands(h), prof: h => renderProf(h) };
         // Réglages conservés entre deux sessions (et inclus dans la sauvegarde)
-        const SET_IDS = ['bkOn', 'bkShare', 'bkRake', 'bkProg', 'bkMult', 'bkStart', 'bkAnte', 'simBB', 'simBuy', 'simCov'];
+        const SET_IDS = ['bkOn', 'bkShare', 'bkPP', 'bkProg', 'bkMult', 'bkStart', 'bkAnte', 'simBB', 'simBuy', 'simCov'];
         let settingsX = {}; // autres modules (ICM, ranges polarisées…)
         function settingsGet() { const o = { ids: {}, lmOpt, x: settingsX }; SET_IDS.forEach(id => { const e = document.getElementById(id); if (e) o.ids[id] = e.type === 'checkbox' ? e.checked : e.value; }); return o; }
         function settingsApply(o) {
@@ -7274,7 +7274,7 @@
             if (t === 'mdf') return { q: `Pot de <b>${P} BB</b>, mise adverse de <b>${B} BB</b>. Quelle part de ta range dois-tu défendre au minimum (MDF) ?`, a: P / (P + B), u: '%', ex: `MDF = pot / (pot + mise) = ${P} / ${(P + B).toFixed(1)} = ${pc(P / (P + B))}.` };
             if (t === 'ratio') return { q: `À la river, tu mises <b>${B} BB</b> dans <b>${P} BB</b> avec une range polarisée. Quelle part de bluffs rend l'adversaire indifférent ?`, a: B / (P + 2 * B), u: '%', ex: `Bluffs = mise / (pot + 2 × mise) = ${pc(B / (P + 2 * B))} de ta range de mise (soit ${(B / (P + B)).toFixed(2)} bluff pour 1 valeur).` };
             if (t === 'bluff') return { q: `Tu bluffes <b>${B} BB</b> dans un pot de <b>${P} BB</b>. Combien de fois l'adversaire doit-il folder pour que ce soit rentable ?`, a: B / (P + B), u: '%', ex: `Réussite requise = mise / (pot + mise) = ${B} / ${(P + B).toFixed(1)} = ${pc(B / (P + B))}.` };
-            if (t === 'head') { const bbc = sqPick([10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200]), hd = sqPick([1.25, 2.5, 3.75, 5, 7.5, 10, 15]) * buy / 5, v = hd * k.share / 100 * k.mult / buy * k.start / bbc;
+            if (t === 'head') { const bbc = sqPick([10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 150, 200]), hd = sqPick([1.25, 2.5, 3.75, 5, 7.5, 10, 15]) * buy / 5, v = hd * k.share / 100 * k.mult / bkBuy(buy) * k.start / bbc;
                 return { q: `Buy-in ${buy} €, tapis de départ ${k.start} jetons, blinds à <b>${bbc / 2}/${bbc}</b>. Combien de BB vaut une tête de <b>${hd.toFixed(2)} €</b> (part immédiate ${k.share} %) ?`, a: v, u: 'BB', ex: `${hd.toFixed(2)} € × ${k.share} % / ${buy} € × ${k.start} jetons / ${bbc} = ${v.toFixed(1)} BB. Plus les blinds montent, moins la tête pèse en BB.` }; }
             const S = r05(rnd(5, 16)), an = sqPick([0, 0, .1, .125]), dead = 3 * an, C = S - 1, hb = t === 'shoveB' ? r05(rnd(.5, 3)) : 0, a = C / (2 * S + dead + hb);
             return { q: `3-way, BTN fold, le SB fait tapis pour <b>${S} BB</b>. Tu es BB${an ? `, ante ${an} BB par joueur` : ', pas d\'ante'}${hb ? `, et tu le couvres : sa tête vaut <b>${hb} BB</b>` : ''}. Équité nécessaire pour payer ?`, a, u: '%', ex: `Tu paies ${C} BB (ta BB est déjà au pot) pour gagner ${(2 * S + dead).toFixed(1)} BB${hb ? ` + ${hb} BB de prime` : ''} : ${C} / ${(2 * S + dead + hb).toFixed(2)} = ${pc(a)}.` };
@@ -7473,7 +7473,7 @@
         }
         function srsNext() { if (!srsS) return; srsS.i++; srsS.ans = null; renderSRS(); }
         function srsSpotHtml(x) {
-            const seat = q => `<div class="rounded-xl border ${q.hero ? 'border-indigo-400 bg-indigo-500/10' : q.state === 'allin' ? 'border-rose-400 bg-rose-500/10' : 'border-white/10 bg-slate-900/60'} px-3 py-2 text-center ${q.state === 'fold' ? 'opacity-40' : ''}"><div class="text-xs font-bold">${q.hero ? 'Toi' : esc(q.name)} · ${q.pos}${q.dealer ? ' 🔘' : ''}</div><div class="text-sm">${q.bbs.toFixed(1)} BB</div><div class="text-[10px] text-slate-400">${q.state === 'allin' ? 'TAPIS' : q.state === 'fold' ? 'fold' : q.hero ? '' : 'à parler'}${x.h.bounty && x.h.bounty[q.name] != null ? ` · 💀 ${x.h.bounty[q.name]} €` : ''}</div></div>`;
+            const seat = q => `<div class="rounded-xl border ${q.hero ? 'border-indigo-400 bg-indigo-500/10' : q.state === 'allin' ? 'border-rose-400 bg-rose-500/10' : 'border-white/10 bg-slate-900/60'} px-3 py-2 text-center ${q.state === 'fold' ? 'opacity-40' : ''}"><div class="text-xs font-bold">${q.hero ? 'Toi' : esc(q.name)} · ${q.pos}${q.dealer ? ' 🔘' : ''}</div><div class="text-sm">${q.bbs.toFixed(1)} BB</div><div class="text-[10px] text-slate-400">${q.state === 'allin' ? 'TAPIS' : q.state === 'fold' ? 'fold' : q.hero ? '' : 'à parler'}${tkTxt(x.h, q.name, ' · ')}</div></div>`;
             return `<div class="text-sm text-slate-300 mb-2">${esc(x.label)} · ${x.fmt === 'HU' ? 'heads-up' : '3-way'} · blinds ${(bbOf(x.h) || 20) / 2}/${bbOf(x.h) || 20}</div><div class="grid grid-cols-${x.seats.length} gap-2 mb-3">${x.seats.map(seat).join('')}</div><div class="flex items-center gap-3"><span class="text-xs text-slate-400">Ta main</span><span class="text-2xl">${cardsH(x.hole)}</span></div>`;
         }
         function renderSRS() {
@@ -8451,7 +8451,7 @@
             for (const [fmt, pos, sit, lab] of SH_SITS) { const rows = []; for (const S of SH_DEP) { const cell2 = {}; for (const cov of [1, 0]) { busyOn(`Aide-mémoire : ${lab} à ${S} BB`, 100 * n++ / tot); if (n % 3 === 0) await nextFrame();
                         const stk = {}, seats = {}, head = {}; ['BTN', 'SB', 'BB'].forEach(p => { seats[p] = 'field'; head[p] = h0; stk[p] = p === pos ? (cov ? S + 2 : S) : (cov ? S : S + 2); });
                         try { const r = simCalc({ fmt, pos, sit, seats, stk, head, pol: {}, buy, on: true, k, fast: true }); cell2[cov] = { p: r.p1, txt: shRngTxt(i => r.e1[i] > 0) }; } catch (e) { console.error('sheet', e); cell2[cov] = { p: 0, txt: 'erreur' }; } } rows.push({ S, c: cell2 }); } R.push({ lab, rows }); }
-            busyOff(); shRes = { R, k, h0, hb: h0 * k.share / 100 * k.mult / buy * k.start / k.bbc }; renderSheet();
+            busyOff(); shRes = { R, k, h0, hb: h0 * k.share / 100 * k.mult / bkBuy(buy) * k.start / k.bbc }; renderSheet();
         }
         function shHtml(print) { const X = shRes, c1 = print ? '#000' : '', th = print ? 'style="border:1px solid #999;padding:3px 5px;background:#eee;font-size:10px"' : 'class="text-[10px] uppercase text-slate-400 pb-1 pr-3"', td = print ? 'style="border:1px solid #999;padding:3px 5px;font-size:10px;vertical-align:top"' : 'class="py-1.5 pr-3 align-top text-xs border-t border-white/5"';
             return X.R.map(s0 => `<div ${print ? 'style="margin-bottom:10px;page-break-inside:avoid"' : 'class="mb-5"'}><div ${print ? 'style="font-weight:700;font-size:12px;margin-bottom:3px"' : 'class="font-bold text-slate-100 mb-1"'}>${s0.lab}</div><table ${print ? 'style="border-collapse:collapse;width:100%"' : 'class="w-full"'}><tr><td ${th}>Stack</td><td ${th}>Tu couvres (tu gagnes la tête)</td><td ${th}>Tu es couvert</td></tr>${s0.rows.map(r => `<tr><td ${td}><b>${r.S} BB</b></td><td ${td}><b>${r.c[1].p.toFixed(0)} %</b> · ${r.c[1].txt}</td><td ${td}><b>${r.c[0].p.toFixed(0)} %</b> · ${r.c[0].txt}</td></tr>`).join('')}</table></div>`).join(''); }
@@ -8508,7 +8508,7 @@
         // stack de départ de chaque famille de tournoi : ton stack à ta première main, au premier niveau de blindes
         let _hStart = null;
         function bkSh(sh) { const g = id => parseFloat((document.getElementById(id) || {}).value); let pr = g('bkProg'); pr = isNaN(pr) ? 0 : Math.min(100, Math.max(0, pr)); return (sh + (100 - sh) * pr / 100) / 100; }
-        function bkBuy(b) { let r = parseFloat((document.getElementById('bkRake') || {}).value); r = isNaN(r) ? 10 : Math.min(50, Math.max(0, r)); return b * (1 - r / 100); }
+        function bkBuy(b) { let r = parseFloat((document.getElementById('bkPP') || {}).value); r = isNaN(r) || r <= 0 ? 40 : Math.min(100, r); return b * r / 100; }
         function hStart(h) {
             const def = parseFloat((document.getElementById('bkStart') || {}).value) || 500, hero = playerSelect.value; if (!h || !hero) return def;
             if (!_hStart || _hStart.key !== hero + '|' + allParsedHands.length) {
@@ -8868,7 +8868,7 @@
             .mtLight .text-indigo-200{color:#3730a3 !important}`; document.head.appendChild(st); }
         // --- 89. MODE TABLE (tablette) : sièges physiques, bouton déplaçable, têtes en BB selon le niveau, grille 13×13 ---
         // S'appuie sur le moteur du simulateur (simCalc) : mêmes fréquences, mêmes primes, même best response.
-        const MT_STK = [8, 10, 13, 16, 20, 25, 30], MT_BB = [20, 25, 30, 40, 50, 60, 80], MT_HD = [1, 2.5, 3.75, 5, 7.5, 10];
+        const MT_STK = [8, 10, 13, 16, 20, 25, 30], MT_BB = [20, 25, 30, 40, 50, 60, 80], MT_HD = [2.5, 3, 4.1, 6, 9.2, 15.8, 33, 73, 130, 320];
         const MT_COL = { shove: '#dc2626', call: '#059669', fold: '#1e293b', lim: '#b45309' };
         const mtSt = () => { const o = settingsX.mt = settingsX.mt || {}; o.fmt = o.fmt || '3-max'; o.btn = o.btn ?? 0; o.st = o.st || [25, 25, 25]; o.hd = o.hd || [2.5, 2.5, 2.5];
             o.tg = o.tg || ['me', 'field', 'field']; o.sit = o.sit || null; o.bbc = o.bbc || 20; o.buy = o.buy ?? 5; o.start = o.start || 500; o.on = o.on !== false; o.hand = o.hand || ''; o.ref = o.ref || 'field';
@@ -8955,7 +8955,7 @@
                         <div class="flex-1 text-center min-w-0"><div class="text-[15px] font-black text-white leading-none">${mtF1(st)}</div><div class="text-[9px] text-slate-400">BB</div></div>
                         <button data-mt="st+" data-k="${k}" class="w-8 h-11 rounded-lg bg-slate-800 text-lg font-bold shrink-0">+</button></div>
                     <div class="flex items-center gap-0.5"><button data-mt="hd-" data-k="${k}" class="w-8 h-11 rounded-lg bg-slate-800 text-lg font-bold shrink-0">−</button>
-                        <div class="flex-1 text-center min-w-0"><div class="text-[12px] font-bold text-amber-300 leading-none truncate">💀 ${mtF1(o.hd[k])} €</div><div class="text-[9px] ${o.on ? 'text-amber-200' : 'text-slate-500'} truncate">${o.on ? mtF1(bb) + ' BB' : 'off'}${pko && isFinite(pko) ? ' · ' + pko.toFixed(1) : ''}</div></div>
+                        <div class="flex-1 text-center min-w-0"><div class="text-[12px] font-bold text-amber-300 leading-none truncate">💀 N${mtLvlOf(+o.hd[k] || 0)} · ${mtF1(o.hd[k])} €</div><div class="text-[9px] ${o.on ? 'text-amber-200' : 'text-slate-500'} truncate">${o.on ? mtF1(bb) + ' BB' : 'off'}${pko && isFinite(pko) ? ' · ' + pko.toFixed(1) : ''}</div></div>
                         <button data-mt="hd+" data-k="${k}" class="w-8 h-11 rounded-lg bg-slate-800 text-lg font-bold shrink-0">+</button></div></div></div>`;
         }
         function mtTgLab(t) { if (t === 'field') return 'Field moyen'; if (t === 'nash') return 'Nash'; if (t.startsWith('p:')) return t.slice(2); if (t.startsWith('a:')) return t.slice(2); if (t.startsWith('c:')) return 'Perso ' + t.slice(2) + ' %';
@@ -9023,7 +9023,7 @@
                     <span class="text-[11px] text-slate-500 ml-1">${T != null ? 'les boutons ci-dessous ne changent que ' + mtPosOf(T) : 'les boutons ci-dessous changent les ' + n + ' sièges'}</span></div>
                 ${row(T != null ? 'Stack ' + mtPosOf(T) : 'Stacks', `${tb('next', null, 'D ➜ Suivant', true, 'bg-amber-500 text-slate-900')}` + MT_STK.map(v => `<button data-mt="all" data-v="${v}" class="w-10 h-11 rounded-xl text-[15px] font-bold ${hit('st', v) ? 'bg-indigo-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${v}</button>`).join('') + `<input data-mt="stIn" type="number" step="any" min="0.5" placeholder="${T != null ? mtF1(o.st[T]) : 'BB'}" class="w-16 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-white" aria-label="Stack exact en BB">`)}
                 ${row('Blindes', MT_BB.map(v => `<button data-mt="bb" data-v="${v}" class="px-2 h-11 rounded-xl text-[13px] font-bold ${o.bbc === v ? 'bg-sky-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${v / 2}/${v}</button>`).join('') + `<input data-mt="bbIn" type="number" step="any" min="1" placeholder="${o.bbc}" class="w-16 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-white" aria-label="Grosse blinde en jetons">`)}
-                ${row(T != null ? 'Tête ' + mtPosOf(T) : 'Têtes', MT_HD.map(v => `<button data-mt="allhd" data-v="${v}" class="px-2 h-11 rounded-xl text-[13px] font-bold ${hit('hd', v) ? 'bg-amber-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${mtF1(v)} €</button>`).join('') + `<input data-mt="hdIn" type="number" step="any" min="0" placeholder="${T != null ? mtF1(o.hd[T]) : '€'}" class="w-16 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-amber-300" aria-label="Tête exacte en euros">`)}`;
+                ${row(T != null ? 'Token ' + mtPosOf(T) : 'Tokens', mtLvls().map((v, i) => `<button data-mt="allhd" data-v="${v}" title="Token niveau ${i + 1} ≈ ${mtF1(v)} € (prime moyenne)" class="w-10 h-11 rounded-xl text-[13px] font-black ${hit('hd', v) ? 'bg-amber-600 text-white' : 'mt-btn bg-slate-800 text-slate-200'}">${i + 1}</button>`).join('') + `<input data-mt="hdIn" type="number" step="any" min="0" placeholder="${T != null ? mtF1(o.hd[T]) : '€'}" class="w-16 h-11 rounded-xl bg-slate-950 border border-slate-600 text-center text-[15px] font-bold text-amber-300" aria-label="Tête exacte en euros">`)}`;
             const sits = mtSits();
             const line = `<div class="mt-surf rounded-2xl bg-slate-900/80 border border-white/10 p-2 mt-3">
                 <div class="text-[11px] uppercase font-bold text-slate-400 px-1 mb-1.5">Ce qui se passe avant ma décision</div>
@@ -9092,7 +9092,7 @@
             else if (a === 'ref') { if (v === 'solver' && !_mtS3[mtS3Key()]) { mtSolve(); return; } o.ref = v; }
             else if (a === 'st+' || a === 'st-') { const d = a === 'st+' ? 1 : -1, cur = +o.st[k] || 10; o.st[k] = Math.max(1, Math.round(2 * (cur + d * (cur >= 20 ? 2 : 1))) / 2); }
             else if (a === 'view') { o.view = o.view === 'flop' ? 'pre' : 'flop'; }
-            else if (a === 'hd+' || a === 'hd-') { const d = a === 'hd+' ? 1 : -1, i = MT_HD.indexOf(+o.hd[k]); o.hd[k] = i >= 0 ? MT_HD[Math.max(0, Math.min(MT_HD.length - 1, i + d))] : Math.max(0, Math.round(4 * ((+o.hd[k] || 0) + d * 1.25)) / 4); }
+            else if (a === 'hd+' || a === 'hd-') { const d = a === 'hd+' ? 1 : -1, i = 0; o.hd[k] = mtLvlStep(+o.hd[k] || 0, d); }
             else re = false;
             if (re) { settingsSave(); _mtC = null; renderMT(); }
         });
@@ -11485,7 +11485,7 @@ if(!ok)continue;const bd=board.slice();while(bd.length<5){const c=D[Math.floor(r
         document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); gsOpen(); } if (e.key === 'Escape') { const o = document.getElementById('gsBox') || document.getElementById('setBox'); if (o) o.remove(); } });
 
         // ---------- réglages : tout au même endroit (et tout part dans la sauvegarde BDD) ----------
-        const SET_LAB = { bkOn: 'Compter les têtes (bounties)', bkShare: 'Part cash de la tête (%)', bkRake: 'Commission dans le buy-in (%)', bkProg: 'Part progressive de la tête comptée (%)', bkMult: 'Multiplicateur moyen des têtes', bkStart: 'Tapis de départ (jetons)', bkAnte: 'Ante (en % de la BB)', simBB: 'Simulateur : BB', simBuy: 'Simulateur : buy-in', simCov: 'Simulateur : couverture' };
+        const SET_LAB = { bkOn: 'Compter les têtes (bounties)', bkShare: 'Part cash de la tête (%)', bkPP: 'Part prize pool du buy-in (%)', bkProg: 'Part progressive de la tête comptée (%)', bkMult: 'Multiplicateur moyen des têtes', bkStart: 'Tapis de départ (jetons)', bkAnte: 'Ante (en % de la BB)', simBB: 'Simulateur : BB', simBuy: 'Simulateur : buy-in', simCov: 'Simulateur : couverture' };
         function setRender() {
             const ov = document.getElementById('setBox'); if (!ov) return;
             const ctl = SET_IDS.map(id => { const e = document.getElementById(id); if (!e || !SET_LAB[id]) return ''; const lab = SET_LAB[id] || id;
@@ -12699,6 +12699,18 @@ function txRsRef(f, k) {
         function mtSitSelect(sits, o, lab) {
             return `<select data-mt="sitSel" aria-label="Choisir la situation" class="mt-sel w-full bg-transparent text-[15px] font-black text-indigo-200 leading-tight border-0 p-0 cursor-pointer">${sits.map(([id, l]) => `<option value="${esc(id)}" class="bg-slate-900 text-slate-100" ${o.sit === id ? 'selected' : ''}>${esc(l)} ▾</option>`).join('')}${sits.some(([id]) => id === o.sit) ? '' : `<option selected>${esc(lab || 'Choisis une situation')} ▾</option>`}</select>`;
         }
+        // ---- Tokens Trident : niveaux 1 à 10 (valeur médiane observée de la prime moyenne, à l'échelle du buy-in) ----
+        const mtLvls = () => { const o = mtSt(), f = (+o.buy || 5) / 5; return MT_HD.map(v => Math.round(v * f * 100) / 100); };
+        const MT_LVTH = [0.5, 0.6, 0.75, 1, 1.5, 2.5, 5, 10, 20, 50];
+        const mtLvlOf = v => { const b = +mtSt().buy || 5; let i = 0; MT_LVTH.forEach((t, j) => { if (v >= t * b - 1e-9) i = j; }); return i + 1; };
+        function mtLvlStep(cur, d) { const L = mtLvls(), i = mtLvlOf(cur) - 1, ex = Math.abs(L[i] - cur) < .01; let j = d > 0 ? (ex || cur > L[i] ? i + 1 : i) : (ex || cur < L[i] ? i - 1 : i); return L[Math.max(0, Math.min(L.length - 1, j))]; }
+        // ---- Affichage des tokens dans le replayer, l'entraînement, les leaks… : niveau, prime moyenne, valeur encaissée en BB ----
+        const tkLv = (eur, buy) => { const b = +buy || 5; let i = 0; MT_LVTH.forEach((t, j) => { if (+eur >= t * b - 1e-9) i = j; }); return i + 1; };
+        function tkBB(h, p) { try { const g = id => parseFloat((document.getElementById(id) || {}).value), sh = isNaN(g('bkShare')) ? 50 : g('bkShare'), mu = g('bkMult') || 1;
+            return h.bounty[p] * bkSh(sh) * mu / bkBuy(h.buyin || 5) * hStart(h) / (bbOf(h) || 20); } catch (e) { return null; } }
+        const tkShort = (h, p) => { if (!h || !h.bounty || h.bounty[p] == null) return ''; const v = tkBB(h, p); return `N${tkLv(h.bounty[p], h.buyin)} · ${mtF1(h.bounty[p])} €${v != null && isFinite(v) ? ' · ' + (v >= 10 ? Math.round(v) : v.toFixed(1)) + ' BB' : ''}`; };
+        const tkTxt = (h, p, pre) => h && h.bounty && h.bounty[p] != null ? `${pre}💀 ${tkShort(h, p)}` : '';
+        const tkHtml = (h, p) => h && h.bounty && h.bounty[p] != null ? `<div class="text-[10px] text-rose-300" title="Token niveau ${tkLv(h.bounty[p], h.buyin)} · prime moyenne ${mtF1(h.bounty[p])} € · tu en encaisses la moitié en l'éliminant (valeur en BB à ce niveau de blindes)">💀 ${tkShort(h, p)}</div>` : '';
     </script>
 </body>
 </html>
