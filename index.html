@@ -12939,6 +12939,134 @@ function txRsRef(f, k) {
                 return cov.reduce((a, k) => a + (mtHdBB(k) || 0), 0) / cov.length;
             } catch (e) { return 0; }
         };
+
+        // ===== Mode table : le coup se construit action par action sur la table (comme l'app Spin) =====
+        // Chaque séquence d'actions (ex. « BTN:R SB:C ») mène à une situation du moteur (o.sit).
+        const TQ_T = {
+            '3BB': { '': null, 'BTN:F SB:L': 'pv:b:vL', 'BTN:F SB:R': 'pv:b:vR', 'BTN:F SB:A': 'pv:b:vS', 'BTN:F SB:L BB:R SB:A': 'pv:b:ILS', 'BTN:F SB:R BB:R SB:A': 'pv:b:3S',
+                'BTN:A SB:F': 'pv:t:T3XvS', 'BTN:A SB:C': 'pv:t:T3XvSC', 'BTN:R SB:F': 'pv:t:T3XvR', 'BTN:R SB:A': 'pv:t:T3XvRS', 'BTN:R SB:C': 'pv:t:T3XvRC', 'BTN:R SB:F BB:R BTN:A': 'pv:t:T3X3S',
+                'BTN:L SB:F': 'pv:t:T3XvL', 'BTN:L SB:L': 'pv:t:T3XvLC', 'BTN:L SB:A': 'pv:t:T3XvLS', 'BTN:L SB:R': 'pv:t:T3XvLR', 'BTN:L SB:F BB:R BTN:A': 'pv:t:T3XRL' },
+            '3SB': { 'BTN:F': 'pv:b:O', 'BTN:F SB:L BB:R': 'pv:b:LI', 'BTN:F SB:L BB:A': 'pv:b:LS', 'BTN:F SB:R BB:R': 'pv:b:R3', 'BTN:F SB:R BB:A': 'pv:b:RS',
+                'BTN:A': 'pv:t:T3SvS', 'BTN:R': 'pv:t:T3SvR', 'BTN:R SB:C BB:A BTN:F': 'pv:t:T3RCB', 'BTN:R SB:C BB:A BTN:C': 'pv:t:T3RCBC', 'BTN:L': 'pv:t:T3SvL',
+                'BTN:L SB:R BB:A BTN:F': 'pv:t:T3SRF', 'BTN:L SB:R BB:A BTN:C': 'pv:t:T3SRS', 'BTN:L SB:R BB:F BTN:A': 'pv:t:T3SLS', 'BTN:L SB:L BB:A BTN:F': 'pv:t:T3SCF', 'BTN:L SB:L BB:A BTN:C': 'pv:t:T3SCC' },
+            '3BTN': { '': 'pv:t:T3O', 'BTN:R SB:A BB:F': 'pv:t:T3RSF', 'BTN:R SB:A BB:C': 'pv:t:T3RSC', 'BTN:R SB:F BB:A': 'pv:t:T3RFS', 'BTN:R SB:F BB:R': 'pv:t:T3RF3', 'BTN:R SB:C BB:A': 'pv:t:T3RCS',
+                'BTN:L SB:A BB:F': 'pv:t:T3LSF', 'BTN:L SB:A BB:C': 'pv:t:T3LSC', 'BTN:L SB:R BB:F': 'pv:t:T3LRF', 'BTN:L SB:R BB:C': 'pv:t:T3LRC', 'BTN:L SB:R BB:A': 'pv:t:T3LRS',
+                'BTN:L SB:L BB:A': 'pv:t:T3LCS', 'BTN:L SB:F BB:A': 'pv:t:T3LBS', 'BTN:L SB:F BB:R': 'pv:t:T3LBR' },
+            'HSB': { '': 'pv:h:O', 'SB:L BB:R': 'pv:h:LI', 'SB:L BB:A': 'pv:h:LS', 'SB:R BB:R': 'pv:h:R3', 'SB:R BB:A': 'pv:h:RS' },
+            'HBB': { 'SB:A': 'pv:h:vS', 'SB:L': 'pv:h:vL', 'SB:R': 'pv:h:vR', 'SB:L BB:R SB:A': 'pv:h:ILS', 'SB:R BB:R SB:A': 'pv:h:3S' }
+        };
+        const TQ_DEF = { '3BB': 'BTN:R SB:F', '3SB': 'BTN:R', '3BTN': '', 'HSB': '', 'HBB': 'SB:R' };
+        const tqKey = () => { const o = mtSt(); return (o.fmt === 'HU' ? 'H' : '3') + mtPosOf(0); };
+        const tqTab = () => TQ_T[tqKey()] || {};
+        const tqStr = a => a.join(' ');
+        function tqSeq() {
+            const o = mtSt(), T = tqTab(), k = tqKey();
+            if (Array.isArray(o.seq) && o.seqK === k) return o.seq;
+            // première fois (ou changement de format / de siège) : on repart de la situation affichée si elle existe
+            const hit = Object.entries(T).find(([, v]) => v && v === o.sit);
+            o.seq = hit ? (hit[0] ? hit[0].split(' ') : []) : (TQ_DEF[k] ? TQ_DEF[k].split(' ') : []); o.seqK = k;
+            return o.seq;
+        }
+        function tqSitOf(seq) {
+            const T = tqTab(), s0 = tqStr(seq); if (T[s0]) return T[s0];
+            // coup pas encore arrivé à toi : on montre la suite la plus probable (les joueurs restants foldent), sinon la plus courte
+            const ext = Object.keys(T).filter(x => T[x] && (s0 ? x.startsWith(s0 + ' ') : x)).map(x => ({ x, r: (s0 ? x.slice(s0.length + 1) : x).split(' ') }));
+            const meP = mtPosOf(0), folds = ext.filter(e => e.r.every(t => t.endsWith(':F') || t.startsWith(meP + ':') === false && t.endsWith(':F'))).sort((a, b) => a.r.length - b.r.length);
+            if (folds.length) return T[folds[0].x];
+            for (let n = seq.length - 1; n >= 0; n--) { const s = tqStr(seq.slice(0, n)); if (T[s]) return T[s]; }
+            ext.sort((a, b) => a.r.length - b.r.length); return ext.length ? T[ext[0].x] : null; }
+        function tqNext(seq) {
+            const T = tqTab(), s = tqStr(seq), out = {}; let who = null;
+            Object.keys(T).forEach(x => { if (!T[x] || x === s) return; if (s && !x.startsWith(s + ' ')) return; if (!s && !x) return;
+                const rest = (s ? x.slice(s.length + 1) : x).split(' ')[0]; if (!rest) return; const [p, a] = rest.split(':'); who = who || p; if (p === who) out[a] = 1; });
+            return { who, acts: ['F', 'L', 'C', 'R', 'A'].filter(a => out[a]) };
+        }
+        function tqLab(seq, p, a) {
+            const prev = seq.map(t => t.split(':')[1]), raised = prev.some(x => x === 'R' || x === 'A'), limped = prev.includes('L');
+            if (a === 'F') return 'Fold'; if (a === 'C') return 'Call'; if (a === 'A') return 'All-in';
+            if (a === 'L') return limped ? 'Complète' : 'Limp';
+            if (a === 'R') return raised ? '3-bet' : limped ? 'Iso' : (p === 'BTN' || mtSt().fmt === 'HU') ? 'Min-raise' : 'Raise';
+            return a;
+        }
+        const TQ_COL = { F: 'bg-slate-700 text-slate-100', L: 'bg-teal-700 text-white', C: 'bg-emerald-700 text-white', R: 'bg-violet-600 text-white', A: 'bg-rose-600 text-white' };
+        function tqBtns(p) {
+            const seq = tqSeq(), nx = tqNext(seq);
+            if (nx.who !== p || !nx.acts.length) return '';
+            const me = mtPosOf(0) === p;
+            return `<div class="grid gap-1 mt-1" style="grid-template-columns:repeat(${nx.acts.length},minmax(0,1fr))">${nx.acts.map(a => `<button data-seq="${a}" class="h-10 rounded-lg text-[12px] font-black px-1 truncate ${TQ_COL[a]} ${me ? 'ring-1 ring-yellow-300/60' : ''}">${tqLab(seq, p, a)}</button>`).join('')}</div>`;
+        }
+        function tqCrumb() {
+            const seq = tqSeq(), me = mtPosOf(0), nx = tqNext(seq);
+            const steps = seq.map((t, i) => { const [p, a] = t.split(':'); return `<button data-seqcut="${i}" title="Revenir avant cette action" class="h-9 px-2.5 rounded-lg text-[12px] font-bold ${TQ_COL[a]}">${p === me ? 'Moi' : p} ${tqLab(seq.slice(0, i), p, a).toLowerCase()}</button>`; }).join('<span class="text-slate-500 self-center">→</span>');
+            const sit = tqSitOf(seq), exact = tqTab()[tqStr(seq)];
+            const tail = exact ? `<span class="self-center text-[13px] font-black text-yellow-300">→ à moi (${me})</span>`
+                : nx.who ? `<span class="self-center text-[12px] text-slate-400">→ à ${nx.who === me ? 'moi' : nx.who} de jouer (boutons sur sa carte)</span>`
+                    : `<span class="self-center text-[12px] text-slate-400">→ coup terminé, pas de décision pour toi</span>`;
+            return `<div id="tqBox" class="mt-surf rounded-2xl bg-slate-900/80 border border-white/10 p-2 mt-2">
+                <div class="flex items-center gap-1.5 mb-1"><span class="text-[11px] uppercase font-bold text-slate-400">Le coup</span>
+                <button data-seqcut="-1" class="ml-auto h-9 px-3 rounded-lg text-[12px] font-bold mt-btn bg-slate-800 text-slate-200">↺ Recommencer</button></div>
+                <div class="flex flex-wrap gap-1.5">${steps || '<span class="self-center text-[12px] text-slate-400">Personne n’a encore parlé.</span>'}${tail}</div>
+                ${!exact && sit ? '<div class="text-[11px] text-slate-500 mt-1">En attendant la suite, la grille montre le cas où les joueurs restants foldent.</div>' : ''}</div>`;
+        }
+        function tqApply(seq) {
+            const o = mtSt(); o.seq = seq; o.seqK = tqKey();
+            const s = tqSitOf(seq); if (s) o.sit = s;
+            try { mtCell = null; } catch (e) { } settingsSave(); _mtC = null;
+            setTimeout(() => { try { renderMT(); } catch (e) { console.error(e); } }, 0);
+        }
+        document.addEventListener('click', ev => {
+            const b = ev.target.closest('[data-seq],[data-seqcut]'), box = document.getElementById('mtBox'); if (!b || !box || !box.contains(b)) return;
+            ev.stopPropagation(); ev.preventDefault();
+            const seq = tqSeq().slice();
+            if (b.dataset.seq) { const nx = tqNext(seq); if (!nx.who) return; seq.push(nx.who + ':' + b.dataset.seq); tqApply(seq); }
+            else { const i = +b.dataset.seqcut; tqApply(i < 0 ? [] : seq.slice(0, i)); }
+        }, true);
+        // mise en page : boutons sur les cartes, profil replié, niveau dans un coin, HUD en bas
+        function tqLayout() {
+            const box = document.getElementById('mtBox'); if (!box) return;
+            const o = mtSt(); if (o.view === 'flop') return;
+            const cards = [...box.querySelectorAll('.mt-card[data-k]')]; if (!cards.length) return;
+            tqSeq();
+            cards.forEach(c => {
+                const k = +c.dataset.k, p = mtPosOf(k);
+                // profil : sélecteur + raccourcis + « = / gros / petit » repliés dans un menu
+                const sel = c.querySelector('select[data-mt="tg"]');
+                if (sel && !c.querySelector('details.tq-prof')) {
+                    const d = document.createElement('details'); d.className = 'tq-prof mt-1';
+                    const lab = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : 'Profil';
+                    d.innerHTML = `<summary class="cursor-pointer text-[11px] font-bold text-slate-300 truncate list-none">👤 ${esc(lab)} ▾</summary>`;
+                    const moved = [sel]; let n = sel.nextElementSibling;
+                    while (n && (n.querySelector('[data-mt="tgq"]') || n.querySelector('[data-mt="rel"]'))) { moved.push(n); n = n.nextElementSibling; }
+                    sel.before(d); moved.forEach(x => d.appendChild(x));
+                }
+                const head = c.firstElementChild;
+                if (head && !c.querySelector('.tq-act')) { const w = document.createElement('div'); w.className = 'tq-act'; w.innerHTML = tqBtns(p); head.after(w); }
+                const nx = tqNext(tqSeq());
+                if (nx.who === p) c.classList.add('ring-2', 'ring-yellow-300');
+            });
+            // niveau dans un coin de la table
+            const table = cards[0].parentElement && cards[0].parentElement.parentElement;
+            if (table && !table.querySelector('#tqLv')) {
+                const n = mtLvCur(o), l = n ? TR_LV[n - 1] : null;
+                table.insertAdjacentHTML('beforeend', `<div id="tqLv" class="absolute left-2 bottom-2 flex items-center gap-1 rounded-xl bg-slate-950/85 border border-white/10 px-1.5 py-1 z-10">
+                    <button data-mt="lv" data-v="-1" class="w-8 h-8 rounded-lg mt-btn bg-slate-800 text-slate-200 font-black" aria-label="Niveau précédent">−</button>
+                    <span class="text-center leading-tight px-1"><span class="block text-[11px] font-black text-sky-300">Niv. ${n || '?'}</span><span class="block text-[10px] text-slate-400">${l ? trLvFmt(l[0]) + '/' + trLvFmt(l[1]) : (o.bbc / 2) + '/' + o.bbc}</span></span>
+                    <button data-mt="lv" data-v="1" class="w-8 h-8 rounded-lg mt-btn bg-slate-800 text-slate-200 font-black" aria-label="Niveau suivant">+</button></div>`);
+            }
+            const col = table && table.parentElement; if (!col) return;
+            // anciennes listes de situations : remplacées par les boutons
+            [...col.children].forEach(ch => {
+                const t = ch.textContent || '';
+                if (ch.querySelector('[data-mt="sit"]') || /CE QUI SE PASSE AVANT MA D/i.test(t)) ch.style.display = 'none';
+                const lv = ch.querySelector('[data-mt="lvIn"]'); if (lv && !ch.querySelector('[data-mt="all"]')) ch.style.display = 'none';
+            });
+            if (!col.querySelector('#tqBox')) table.insertAdjacentHTML('afterend', tqCrumb());
+            const hud = col.querySelector('#hudBar'); if (hud) col.appendChild(hud);
+        }
+        (function () {
+            const _r = renderMT;
+            renderMT = function () { const out = _r.apply(this, arguments); try { tqLayout(); } catch (e) { console.error('tqLayout', e); } return out; };
+        })();
     </script>
 </body>
 </html>
