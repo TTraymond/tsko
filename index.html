@@ -12990,10 +12990,14 @@ function txRsRef(f, k) {
         }
         const TQ_COL = { F: 'bg-slate-700 text-slate-100', L: 'bg-teal-700 text-white', C: 'bg-emerald-700 text-white', R: 'bg-violet-600 text-white', A: 'bg-rose-600 text-white' };
         function tqBtns(p) {
-            const seq = tqSeq(), nx = tqNext(seq);
-            if (nx.who !== p || !nx.acts.length) return '';
-            const me = mtPosOf(0) === p;
-            return `<div class="grid gap-1 mt-1" style="grid-template-columns:repeat(${nx.acts.length},minmax(0,1fr))">${nx.acts.map(a => `<button data-seq="${a}" class="h-10 rounded-lg text-[12px] font-black px-1 truncate ${TQ_COL[a]} ${me ? 'ring-1 ring-yellow-300/60' : ''}">${tqLab(seq, p, a)}</button>`).join('')}</div>`;
+            const seq = tqSeq(), nx = tqNext(seq), me = mtPosOf(0) === p;
+            const row = (pre, sel, acts, idx) => `<div class="grid gap-1 mt-1" style="grid-template-columns:repeat(${acts.length},minmax(0,1fr))">${acts.map(a => {
+                const on = a === sel; return `<button data-seq="${a}" data-seqi="${idx}" class="h-10 rounded-lg text-[12px] font-black px-1 truncate ${on ? TQ_COL[a] + ' ring-2 ring-white' : sel ? 'bg-slate-800 text-slate-400' : TQ_COL[a]}">${tqLab(pre, p, a)}</button>`; }).join('')}</div>`;
+            let last = -1; seq.forEach((t, i) => { if (t.split(':')[0] === p) last = i; });
+            if (nx.who === p && nx.acts.length) return `<div class="text-[10px] font-black text-yellow-300 mt-1">${me ? 'À toi' : 'À lui de jouer'}</div>` + row(seq, null, nx.acts, seq.length);
+            const prev = last >= 0 ? (() => { const pre = seq.slice(0, last), alt = tqNext(pre); return row(pre, seq[last].split(':')[1], alt.acts, last); })() : '';
+            if (me && tqTab()[tqStr(seq)]) return prev + '<div class="text-[11px] font-black text-yellow-300 mt-1">À toi : ta décision est dans la grille →</div>';
+            return prev;
         }
         function tqCrumb() {
             const seq = tqSeq(), me = mtPosOf(0), nx = tqNext(seq);
@@ -13014,13 +13018,19 @@ function txRsRef(f, k) {
             try { mtCell = null; } catch (e) { } settingsSave(); _mtC = null;
             setTimeout(() => { try { renderMT(); } catch (e) { console.error(e); } }, 0);
         }
-        document.addEventListener('click', ev => {
-            const b = ev.target.closest('[data-seq],[data-seqcut]'), box = document.getElementById('mtBox'); if (!b || !box || !box.contains(b)) return;
+        window.addEventListener('click', ev => {
+            const box = document.getElementById('mtBox'); if (!box) return;
+            // profil replié : ouvrir le menu ou le sélecteur ne doit pas sélectionner la carte (ce qui redessine la table)
+            const pr = ev.target.closest('details.tq-prof summary, details.tq-prof select');
+            if (pr && box.contains(pr)) { ev.stopPropagation(); return; }
+            const b = ev.target.closest('[data-seq],[data-seqcut]'); if (!b || !box.contains(b)) return;
             ev.stopPropagation(); ev.preventDefault();
-            const seq = tqSeq().slice();
-            if (b.dataset.seq) { const nx = tqNext(seq); if (!nx.who) return; seq.push(nx.who + ':' + b.dataset.seq); tqApply(seq); }
+            let seq = tqSeq().slice();
+            if (b.dataset.seq) { const i = +b.dataset.seqi; seq = seq.slice(0, i); const nx = tqNext(seq); if (!nx.who || !nx.acts.includes(b.dataset.seq)) return; seq.push(nx.who + ':' + b.dataset.seq); tqApply(seq); }
             else { const i = +b.dataset.seqcut; tqApply(i < 0 ? [] : seq.slice(0, i)); }
         }, true);
+        const tqOpen = {};
+        document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.classList && d.classList.contains('tq-prof')) tqOpen[d.dataset.k] = d.open; }, true);
         // mise en page : boutons sur les cartes, profil replié, niveau dans un coin, HUD en bas
         function tqLayout() {
             const box = document.getElementById('mtBox'); if (!box) return;
@@ -13032,7 +13042,7 @@ function txRsRef(f, k) {
                 // profil : sélecteur + raccourcis + « = / gros / petit » repliés dans un menu
                 const sel = c.querySelector('select[data-mt="tg"]');
                 if (sel && !c.querySelector('details.tq-prof')) {
-                    const d = document.createElement('details'); d.className = 'tq-prof mt-1';
+                    const d = document.createElement('details'); d.className = 'tq-prof mt-1'; d.dataset.k = k; if (tqOpen[k]) d.open = true;
                     const lab = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : 'Profil';
                     d.innerHTML = `<summary class="cursor-pointer text-[11px] font-bold text-slate-300 truncate list-none">👤 ${esc(lab)} ▾</summary>`;
                     const moved = [sel]; let n = sel.nextElementSibling;
