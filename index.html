@@ -12421,7 +12421,7 @@ function txRsRef(f, k) {
             const P = pvCompute(), p = P.r, o = mtSt();
             if (!p) return `<div class="rounded-xl bg-amber-500/10 border border-amber-500/40 p-3 text-amber-100 text-sm">${P.err ? 'Erreur de calcul : ' + esc(P.err) : 'Ce spot n’existe pas à ces stacks (la relance engagerait trop de jetons) ou personne n’y arrive.'}</div>`;
             const A = p.A, dot = a => `<span class="inline-block w-2.5 h-2.5 rounded-sm align-middle mr-1" style="background:${PV_COL[a]};${a === 'fold' ? 'border:1px solid #64748b' : ''}"></span>`, L = a => pvLab(p.k, a, p.fmt);
-            const hs = P.heads.length ? `💀 Têtes incluses dans tes EV de tapis : ${P.heads.map(([q, v]) => `${q} ${pvF1(v)} BB`).join(' · ')} <span class="text-slate-500">(tu le${P.heads.length > 1 ? 's' : ''} couvres)</span>` : o.on ? '💀 Aucune tête à gagner ici : tu ne couvres personne.' : '💀 Têtes off : chip EV pur.';
+            const hs = P.heads.length ? `💀 Têtes incluses dans tes EV de tapis : ${P.heads.map(([q, v]) => `${q} ${pvF1(v)} BB`).join(' · ')} <span class="text-slate-500">(tu le${P.heads.length > 1 ? 's' : ''} couvres)</span>` : o.on ? '💀 Aucune tête à gagner ici : tu ne couvres personne. Charte sans tête (approximation : les autres jouent pour ta tête et paient plus large ; solves « joueur couvert » à venir).' : '💀 Têtes off : chip EV pur.';
             return `<div class="mt-surf rounded-xl bg-slate-900 border border-white/10 px-3 py-2">
                 ${p.anchored ? '' : '<div class="text-xs text-amber-300 mb-1">⚠ Ta charte n’a pas ce spot : grille calculée par le modèle seul, à prendre avec prudence.</div>'}
                 <div class="text-[13px] text-slate-100 leading-relaxed"><span class="text-slate-400">Grille :</span> ${A.filter(a => p.share[a] >= .5).map(a => `<span class="whitespace-nowrap mr-2">${dot(a)}${L(a)} <b>${Math.round(p.share[a])} %</b></span>`).join('')}</div>
@@ -12928,6 +12928,17 @@ function txRsRef(f, k) {
                 return out;
             };
         })();
+        // Tête utilisée pour choisir le solve HRC : vue du héros (siège 0).
+        // Couvert par tous → 0 (aucune tête à gagner) en attendant les solves « joueur couvert » ; sinon moyenne des têtes qu'il couvre.
+        mcHead = function () {
+            try {
+                const o = mtSt(); if (!o.on) return 0;
+                const n = mtN(), st = o.st.slice(0, n).map(Number), me = st[0] || 0, cov = [];
+                for (let k = 1; k < n; k++) if (me >= st[k]) cov.push(k);
+                if (!cov.length) return 0;
+                return cov.reduce((a, k) => a + (mtHdBB(k) || 0), 0) / cov.length;
+            } catch (e) { return 0; }
+        };
     </script>
 </body>
 </html>
