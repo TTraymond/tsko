@@ -13109,8 +13109,8 @@ function txRsRef(f, k) {
         }
         function tqBadge(txt) {
             const o = mtSt(), { st, me, oth, E } = tqEff(), why = [];
-            const covd = o.on && oth.every(p => st[p] > st[me]) && oth.some(p => (mtHdBB(mtSeatOf(p)) || 0) > 0);
-            const vals = Object.values(st), uneq = Math.max(...vals) / Math.max(1, Math.min(...vals)) > 1.3;
+            const covd = o.on && oth.some(p => st[p] > st[me] * 1.05) && oth.some(p => (mtHdBB(mtSeatOf(p)) || 0) > 0); // couvert par au moins un joueur encore dans le coup
+            const vals = Object.values(st), uneq = Math.max(...vals) / Math.max(1, Math.min(...vals)) > 1.3 || oth.some(p => Math.abs(Math.log(st[p] / Math.max(1, st[me]))) > .05);
             let lvl = 0;
             if (!/HRC/.test(txt)) { lvl = 2; why.push('pas de solve HRC pour ce spot (charte ou modèle de l’app)'); }
             const hit = typeof _tqCfgHit !== 'undefined' ? _tqCfgHit : null;
@@ -13199,14 +13199,18 @@ function txRsRef(f, k) {
                 const base = nearEq(key, bb, hv);
                 try {
                     const tab = document.getElementById('tab-mt'); if (!tab || tab.classList.contains('hidden') || !_tqUL || !_tqUL.length) return base;
-                    const T = tqTableCfg(); if (!T.v.every(x => x > 0) || Math.max(...T.v) / Math.min(...T.v) <= 1.3) return base;
+                    const T = tqTableCfg(); if (!T.v.every(x => x > 0)) return base;
+                    const hi0 = (T.hu ? ['SB', 'BB'] : ['BTN', 'SB', 'BB']).indexOf(mtPosOf(0));
+                    // le solve à tapis égaux suppose que chacun élimine l'autre s'il gagne : dès que quelqu'un te couvre (ou que tu couvres quelqu'un), ce n'est plus vrai
+                    const relMis = hi0 >= 0 && T.v.some((x, j) => j !== hi0 && Math.abs(Math.log(Math.min(x, 80) / Math.min(T.v[hi0], 80))) > .05);
+                    if (!relMis && Math.max(...T.v) / Math.min(...T.v) <= 1.3) return base;
                     const E0 = tqEff().E; if (Math.abs(Math.log(bb / Math.max(1, E0))) > .35) return base;
                     const n = T.v.length, eqD = base ? tqCfgDist(T.v, Array(n).fill(+base.bb), T.h, +base.h || 0) : 9;
                     const hi = (T.hu ? ['SB', 'BB'] : ['BTN', 'SB', 'BB']).indexOf(mtPosOf(0)), lr = (x, y) => Math.log(Math.min(x, 80) / Math.min(y, 80));
                     // un solve à tapis inégaux ne sert que si ton tapis y est proche du tien (±25 %) et si chacun couvre (ou est couvert par) les mêmes joueurs qu'à ta table
-                    const okCfg = st => { if (hi < 0) return true; if (Math.abs(lr(st[hi], T.v[hi])) > .25) return false; for (let j = 0; j < n; j++) { if (j === hi) continue; const a0 = lr(T.v[hi], T.v[j]); const a1 = lr(st[hi], st[j]); if (Math.abs(a0) > .1 ? Math.sign(a0) !== Math.sign(a1) : Math.abs(a1) > .35) return false; } return true; };
+                    const okCfg = st => { if (hi < 0) return true; if (Math.abs(lr(st[hi], T.v[hi])) > .25) return false; for (let j = 0; j < n; j++) { if (j === hi) continue; const a0 = lr(T.v[hi], T.v[j]); const a1 = lr(st[hi], st[j]); if (Math.abs(a0) > .05 ? Math.sign(a0) !== Math.sign(a1) : Math.abs(a1) > .35) return false; } return true; };
                     let best = null; (_tqULk[key] || []).forEach(e => { if (e.k !== key || !e.st || e.st.length !== n || !MC_SPOT[e.k] || !okCfg(e.st)) return; const d = tqCfgDist(T.v, e.st, T.h, +e.h || 0); if (!best || d < best.d) best = { e, d }; });
-                    if (best && best.d < eqD - .03 && best.d < .45) { try { if (Math.abs(Math.log(bb / Math.max(1, tqEff().E))) < .2) { _tqCfgHits[key] = best.e.solve; const sg = tqSig(); (_tqHitsBySig[sg] = _tqHitsBySig[sg] || {})[key] = best.e.solve; _tqCfgHit = tqPickHit(); } } catch (x) { } return best.e; }
+                    if (best && (relMis ? best.d < .6 : best.d < eqD - .03 && best.d < .45)) { try { if (Math.abs(Math.log(bb / Math.max(1, tqEff().E))) < .2) { _tqCfgHits[key] = best.e.solve; const sg = tqSig(); (_tqHitsBySig[sg] = _tqHitsBySig[sg] || {})[key] = best.e.solve; _tqCfgHit = tqPickHit(); } } catch (x) { } return best.e; }
                 } catch (e) { }
                 return base;
             };
