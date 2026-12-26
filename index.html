@@ -8933,7 +8933,7 @@
         function mtSeat(k, mini) {
             const o = mtSt(), pos = mtPosOf(k), me = k === 0, isB = k === o.btn % mtN(), bb = mtHdBB(k), st = +o.st[k] || 0;
             const others = []; for (let j = 0; j < mtN(); j++) if (j !== k) others.push(+o.st[j] || 0);
-            const cov = st >= Math.max(...others), covT = me ? (cov ? 'je couvre' : 'je suis couvert') : (cov ? 'tu le couvres' : 'il te couvre');
+            const cov = st >= Math.max(...others), covT = me ? (cov ? 'je couvre' : 'je suis couvert') : ((+o.st[0] || 0) >= st ? 'tu le couvres' : 'il te couvre');
             const pc = pos === 'BTN' ? 'bg-amber-500 text-slate-900' : pos === 'SB' ? 'bg-sky-600 text-white' : 'bg-violet-600 text-white';
             const pko = o.start > 0 && o.hd[0] > 0 && st > 0 ? ((o.hd[k] / o.hd[0]) / (st * o.bbc / o.start)) : null;
             const O = (() => { try { return simOptions(playerSelect.value); } catch (e) { return { types: [], arch: {}, players: [] }; } })(), cur = o.tg[k] || 'field';
@@ -12764,15 +12764,15 @@ function txRsRef(f, k) {
         { const _stN = showTab; showTab = function (t) { _stN.apply(this, arguments); try { nav5Sweep(); navSync(); navShow(t); nav5Lab(); } catch (e) { console.error('nav5', e); } }; }
         try { navSync(); navShow('today'); nav5Lab(); } catch (e) { }
         // ---- Mode table : stack rapide par rapport à moi (= / Gros / Petit) et bandeau des situations ----
-        const MT_REL = { eq: [1, '='], big: [1.6, '▲ Gros'], small: [0.6, '▼ Petit'] };
+        const MT_REL = { eq: [1, '='], big: [2, '▲ ×2'], small: [0.5, '▼ ×½'] };
         const mtRelOf = o => (o.rel && typeof o.rel === 'object') ? o.rel : (o.rel = {});
         const mtRelApply = () => { const o = mtSt(), R = mtRelOf(o), me = +o.st[0] || 0; if (!me) return;
             for (let k = 1; k < mtN(); k++) { const r = MT_REL[R[k]]; if (r) o.st[k] = Math.max(1, Math.round(2 * me * r[0]) / 2); } };
         { const _ms = mtSeat; mtSeat = function (k, mini) {
             const h = _ms.apply(this, arguments); if (k === 0) return h;
             const o = mtSt(), cur = mtRelOf(o)[k] || '';
-            const b = (id, lab, tip) => `<button data-mt="rel" data-k="${k}" data-v="${id}" title="${tip}" class="flex-1 h-9 rounded-lg text-[12px] font-black ${cur === id ? 'bg-yellow-300 text-slate-900' : 'mt-btn bg-slate-800 text-slate-200'}">${lab}</button>`;
-            const row = `<div class="flex gap-1 mt-1">${b('eq', '=', 'Même stack que moi')}${b('big', '▲ Gros', 'Il me couvre : 1,6 fois mon stack')}${b('small', '▼ Petit', 'Je le couvre : 0,6 fois mon stack')}</div>`;
+            const b = (id, lab, tip) => `<button data-mt="rel" data-k="${k}" data-v="${id}" title="${tip}" class="flex-1 h-8 rounded-lg text-[12px] font-black ${cur === id ? 'bg-yellow-300 text-slate-900' : 'mt-btn bg-slate-800 text-slate-200'}">${lab}</button>`;
+            const row = `<div class="tq-rel flex gap-1 mt-1">${b('eq', '=', 'Même stack que moi')}${b('big', '▲ ×2', 'Il me couvre : 2 fois mon stack (comme les solves chip leader et joueur couvert)')}${b('small', '▼ ×½', 'Je le couvre : la moitié de mon stack')}</div>`;
             const i = h.lastIndexOf('<div class="grid grid-cols-2 gap-1 mt-1">'); return i < 0 ? h : h.slice(0, i) + row + h.slice(i);
         }; }
         { const _rq = renderMT; renderMT = function () { try { mtRelApply(); } catch (e) { } return _rq.apply(this, arguments); }; }
@@ -12955,6 +12955,20 @@ function txRsRef(f, k) {
             'HSB': { '': 'pv:h:O', 'SB:L BB:R': 'pv:h:LI', 'SB:L BB:A': 'pv:h:LS', 'SB:R BB:R': 'pv:h:R3', 'SB:R BB:A': 'pv:h:RS' },
             'HBB': { 'SB:A': 'pv:h:vS', 'SB:L': 'pv:h:vL', 'SB:R': 'pv:h:vR', 'SB:L BB:R SB:A': 'pv:h:ILS', 'SB:R BB:R SB:A': 'pv:h:3S' }
         };
+        // fins de ligne : actions possibles qui ne mènent à aucune décision préflop pour toi (#flop = on voit le flop, #fin = coup fini, #nosolve = pas encore de solve)
+        (function () {
+            const E = {
+                '3BTN': { 'BTN:F': '#fin', 'BTN:A SB:F BB:F': '#fin', 'BTN:A SB:F BB:C': '#fin', 'BTN:A SB:C BB:F': '#fin', 'BTN:A SB:C BB:C': '#fin',
+                    'BTN:R SB:F BB:F': '#fin', 'BTN:R SB:F BB:C': '#flop', 'BTN:R SB:C BB:F': '#flop', 'BTN:R SB:C BB:C': '#flop', 'BTN:R SB:C BB:R': '#nosolve',
+                    'BTN:L SB:F BB:X': '#flop', 'BTN:L SB:L BB:X': '#flop', 'BTN:L SB:L BB:R': '#nosolve' },
+                '3SB': { 'BTN:R SB:F': '#fin', 'BTN:A SB:F': '#fin', 'BTN:A SB:C': '#fin', 'BTN:L SB:F': '#fin', 'BTN:F SB:F': '#fin',
+                    'BTN:R SB:C BB:F': '#flop', 'BTN:R SB:C BB:C': '#flop', 'BTN:R SB:C BB:R': '#nosolve', 'BTN:L SB:L BB:X': '#flop', 'BTN:L SB:L BB:R': '#nosolve', 'BTN:L SB:R BB:C': '#nosolve',
+                    'BTN:F SB:L BB:X': '#flop', 'BTN:F SB:R BB:F': '#fin', 'BTN:F SB:R BB:C': '#flop', 'BTN:F SB:A BB:F': '#fin', 'BTN:F SB:A BB:C': '#fin' },
+                'HSB': { 'SB:F': '#fin', 'SB:L BB:X': '#flop', 'SB:R BB:F': '#fin', 'SB:R BB:C': '#flop', 'SB:A BB:F': '#fin', 'SB:A BB:C': '#fin' }
+            };
+            Object.keys(E).forEach(k => Object.keys(E[k]).forEach(x => { if (!(x in TQ_T[k])) TQ_T[k][x] = E[k][x]; }));
+        })();
+        const tqIsSit = v => !!v && v[0] !== '#';
         const TQ_DEF = { '3BB': 'BTN:R SB:F', '3SB': 'BTN:R', '3BTN': '', 'HSB': '', 'HBB': 'SB:R' };
         const tqKey = () => { const o = mtSt(); return (o.fmt === 'HU' ? 'H' : '3') + mtPosOf(0); };
         const tqTab = () => TQ_T[tqKey()] || {};
@@ -12968,9 +12982,9 @@ function txRsRef(f, k) {
             return o.seq;
         }
         function tqSitOf(seq) {
-            const T = tqTab(), s0 = tqStr(seq); if (T[s0]) return T[s0];
+            const T = tqTab(), s0 = tqStr(seq); if (tqIsSit(T[s0])) return T[s0];
             // coup pas encore arrivé à toi : on montre la suite la plus probable (les joueurs restants foldent), sinon la plus courte
-            const ext = Object.keys(T).filter(x => T[x] && (s0 ? x.startsWith(s0 + ' ') : x)).map(x => ({ x, r: (s0 ? x.slice(s0.length + 1) : x).split(' ') }));
+            const ext = Object.keys(T).filter(x => tqIsSit(T[x]) && (s0 ? x.startsWith(s0 + ' ') : x)).map(x => ({ x, r: (s0 ? x.slice(s0.length + 1) : x).split(' ') }));
             const meP = mtPosOf(0), folds = ext.filter(e => e.r.every(t => t.endsWith(':F') || t.startsWith(meP + ':') === false && t.endsWith(':F'))).sort((a, b) => a.r.length - b.r.length);
             if (folds.length) return T[folds[0].x];
             for (let n = seq.length - 1; n >= 0; n--) { const s = tqStr(seq.slice(0, n)); if (T[s]) return T[s]; }
@@ -12979,16 +12993,16 @@ function txRsRef(f, k) {
             const T = tqTab(), s = tqStr(seq), out = {}; let who = null;
             Object.keys(T).forEach(x => { if (!T[x] || x === s) return; if (s && !x.startsWith(s + ' ')) return; if (!s && !x) return;
                 const rest = (s ? x.slice(s.length + 1) : x).split(' ')[0]; if (!rest) return; const [p, a] = rest.split(':'); who = who || p; if (p === who) out[a] = 1; });
-            return { who, acts: ['F', 'L', 'C', 'R', 'A'].filter(a => out[a]) };
+            return { who, acts: ['F', 'X', 'L', 'C', 'R', 'A'].filter(a => out[a]) };
         }
         function tqLab(seq, p, a) {
             const prev = seq.map(t => t.split(':')[1]), raised = prev.some(x => x === 'R' || x === 'A'), limped = prev.includes('L');
-            if (a === 'F') return 'Fold'; if (a === 'C') return 'Call'; if (a === 'A') return 'All-in';
+            if (a === 'F') return 'Fold'; if (a === 'X') return 'Check'; if (a === 'C') return 'Call'; if (a === 'A') return 'All-in';
             if (a === 'L') return limped ? 'Complète' : 'Limp';
-            if (a === 'R') return raised ? '3-bet' : limped ? 'Iso' : (p === 'BTN' || mtSt().fmt === 'HU') ? 'Min-raise' : 'Raise';
+            if (a === 'R') return raised ? (prev.includes('C') && prev.includes('R') ? 'Squeeze' : '3-bet') : limped ? 'Iso' : (p === 'BTN' || mtSt().fmt === 'HU') ? 'Min-raise' : 'Raise';
             return a;
         }
-        const TQ_COL = { F: 'bg-slate-700 text-slate-100', L: 'bg-teal-700 text-white', C: 'bg-emerald-700 text-white', R: 'bg-violet-600 text-white', A: 'bg-rose-600 text-white' };
+        const TQ_COL = { F: 'bg-slate-700 text-slate-100', X: 'bg-slate-600 text-white', L: 'bg-teal-700 text-white', C: 'bg-emerald-700 text-white', R: 'bg-violet-600 text-white', A: 'bg-rose-600 text-white' };
         function tqBtns(p) {
             const seq = tqSeq(), nx = tqNext(seq), me = mtPosOf(0) === p;
             const row = (pre, sel, acts, idx) => `<div class="grid gap-1 mt-1" style="grid-template-columns:repeat(${acts.length},minmax(0,1fr))">${acts.map(a => {
@@ -12996,21 +13010,21 @@ function txRsRef(f, k) {
             let last = -1; seq.forEach((t, i) => { if (t.split(':')[0] === p) last = i; });
             if (nx.who === p && nx.acts.length) return `<div class="text-[10px] font-black text-yellow-300 mt-1">${me ? 'À toi' : 'À lui de jouer'}</div>` + row(seq, null, nx.acts, seq.length);
             const prev = last >= 0 ? (() => { const pre = seq.slice(0, last), alt = tqNext(pre); return row(pre, seq[last].split(':')[1], alt.acts, last); })() : '';
-            if (me && tqTab()[tqStr(seq)]) return prev + '<div class="text-[11px] font-black text-yellow-300 mt-1">À toi : ta décision est dans la grille →</div>';
+            if (me && tqIsSit(tqTab()[tqStr(seq)])) return prev + '<div class="text-[11px] font-black text-yellow-300 mt-1">À toi : ta décision est dans la grille →</div>';
             return prev;
         }
         function tqCrumb() {
             const seq = tqSeq(), me = mtPosOf(0), nx = tqNext(seq);
             const steps = seq.map((t, i) => { const [p, a] = t.split(':'); return `<button data-seqcut="${i}" title="Revenir avant cette action" class="h-9 px-2.5 rounded-lg text-[12px] font-bold ${TQ_COL[a]}">${p === me ? 'Moi' : p} ${tqLab(seq.slice(0, i), p, a).toLowerCase()}</button>`; }).join('<span class="text-slate-500 self-center">→</span>');
-            const sit = tqSitOf(seq), exact = tqTab()[tqStr(seq)];
-            const tail = exact ? `<span class="self-center text-[13px] font-black text-yellow-300">→ à moi (${me})</span>`
+            const sit = tqSitOf(seq), end = tqTab()[tqStr(seq)], exact = tqIsSit(end);
+            const tail = end === '#flop' ? `<span class="self-center text-[12px] text-emerald-300 font-bold">→ on va au flop</span>` : end === '#fin' ? `<span class="self-center text-[12px] text-slate-400">→ coup terminé, plus de décision pour toi</span>` : end === '#nosolve' ? `<span class="self-center text-[12px] text-amber-300">→ ligne pas encore couverte par un solve</span>` : exact ? `<span class="self-center text-[13px] font-black text-yellow-300">→ à moi (${me})</span>`
                 : nx.who ? `<span class="self-center text-[12px] text-slate-400">→ à ${nx.who === me ? 'moi' : nx.who} de jouer (boutons sur sa carte)</span>`
                     : `<span class="self-center text-[12px] text-slate-400">→ coup terminé, pas de décision pour toi</span>`;
             return `<div id="tqBox" class="mt-surf rounded-2xl bg-slate-900/80 border border-white/10 p-2 mt-2">
                 <div class="flex items-center gap-1.5 mb-1"><span class="text-[11px] uppercase font-bold text-slate-400">Le coup</span>
                 <button data-seqcut="-1" class="ml-auto h-9 px-3 rounded-lg text-[12px] font-bold mt-btn bg-slate-800 text-slate-200">↺ Recommencer</button></div>
                 <div class="flex flex-wrap gap-1.5">${steps || '<span class="self-center text-[12px] text-slate-400">Personne n’a encore parlé.</span>'}${tail}</div>
-                ${!exact && sit ? '<div class="text-[11px] text-slate-500 mt-1">En attendant la suite, la grille montre le cas où les joueurs restants foldent.</div>' : ''}</div>`;
+                ${end && !exact ? '<div class="text-[11px] text-slate-500 mt-1">La grille montre ta dernière décision dans ce coup.</div>' : !exact && sit ? '<div class="text-[11px] text-slate-500 mt-1">En attendant la suite, la grille montre le cas où les joueurs restants foldent.</div>' : ''}</div>`;
         }
         function tqApply(seq) {
             const o = mtSt(); o.seq = seq; o.seqK = tqKey();
@@ -13045,8 +13059,9 @@ function txRsRef(f, k) {
                     const d = document.createElement('details'); d.className = 'tq-prof mt-1'; d.dataset.k = k; if (tqOpen[k]) d.open = true;
                     const lab = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : 'Profil';
                     d.innerHTML = `<summary class="cursor-pointer text-[11px] font-bold text-slate-300 truncate list-none">👤 ${esc(lab)} ▾</summary>`;
+                    // les raccourcis de profil vont dans le menu ; « = / Gros / Petit » reste visible sur la carte (réglage du tapis)
                     const moved = [sel]; let n = sel.nextElementSibling;
-                    while (n && (n.querySelector('[data-mt="tgq"]') || n.querySelector('[data-mt="rel"]'))) { moved.push(n); n = n.nextElementSibling; }
+                    while (n && (n.querySelector('[data-mt="tgq"]') || n.querySelector('[data-mt="rel"]'))) { const nx = n.nextElementSibling; if (!n.querySelector('[data-mt="rel"]')) moved.push(n); n = nx; }
                     sel.before(d); moved.forEach(x => d.appendChild(x));
                 }
                 const head = c.firstElementChild;
@@ -13123,7 +13138,7 @@ function txRsRef(f, k) {
             const _r = renderMT;
             renderMT = function () {
                 _tqCfgHit = null; _tqCfgHits = {};
-                const out = _r.apply(this, arguments); try { if (!_tqCfgHit) _tqCfgHit = tqPickHit(); } catch (e) { }
+                const out = _r.apply(this, arguments); try { _tqCfgHits = Object.assign({}, _tqHitsBySig[tqSig()] || {}, _tqCfgHits); _tqCfgHit = tqPickHit(); } catch (e) { }
                 try {
                     const box = document.getElementById('mtBox'); if (!box || mtSt().view === 'flop' || box.querySelector('#tqBadge')) return out;
                     const card = [...box.querySelectorAll('div')].find(d => [...d.children].some(c => /^Grille\s*:/.test((c.textContent || '').trim())));
@@ -13134,6 +13149,7 @@ function txRsRef(f, k) {
             };
         })();
         // ===== Solves à tapis inégaux (chip leader, joueur couvert, étagés) : choisis d'après la configuration des tapis =====
+        const _tqHitsBySig = {}; function tqSig() { try { const T = tqTableCfg(); return (T.hu ? 'H' : '3') + T.v.map(x => Math.round(x)).join(',') + '|' + Math.round(T.h); } catch (e) { return ''; } }
         let _tqCfgHits = {}, _tqCfgHit = null, _tqUL = null, _tqUsrc = null, _tqEL = null, _tqIdx = null;
         let _tqELk = {}, _tqULk = {}, _tqLn = -1;
         function tqSplit() { const L = mcHrcList(); if (_tqUsrc !== L || _tqLn !== L.length) { _tqUsrc = L; _tqLn = L.length; _tqEL = L.filter(e => !(e && e.st)); _tqUL = L.filter(e => e && e.st); _tqIdx = null; _tqELk = {}; _tqULk = {}; _tqEL.forEach(e => { if (e && e.k) (_tqELk[e.k] = _tqELk[e.k] || []).push(e); }); _tqUL.forEach(e => (_tqULk[e.k] = _tqULk[e.k] || []).push(e)); } }
@@ -13168,8 +13184,11 @@ function txRsRef(f, k) {
                     const T = tqTableCfg(); if (!T.v.every(x => x > 0) || Math.max(...T.v) / Math.min(...T.v) <= 1.3) return base;
                     const E0 = tqEff().E; if (Math.abs(Math.log(bb / Math.max(1, E0))) > .35) return base;
                     const n = T.v.length, eqD = base ? tqCfgDist(T.v, Array(n).fill(+base.bb), T.h, +base.h || 0) : 9;
-                    let best = null; (_tqULk[key] || []).forEach(e => { if (e.k !== key || !e.st || e.st.length !== n || !MC_SPOT[e.k]) return; const d = tqCfgDist(T.v, e.st, T.h, +e.h || 0); if (!best || d < best.d) best = { e, d }; });
-                    if (best && best.d < eqD - .03 && best.d < .45) { try { if (Math.abs(Math.log(bb / Math.max(1, tqEff().E))) < .2) { _tqCfgHits[key] = best.e.solve; _tqCfgHit = tqPickHit(); } } catch (x) { } return best.e; }
+                    const hi = (T.hu ? ['SB', 'BB'] : ['BTN', 'SB', 'BB']).indexOf(mtPosOf(0)), lr = (x, y) => Math.log(Math.min(x, 80) / Math.min(y, 80));
+                    // un solve à tapis inégaux ne sert que si ton tapis y est proche du tien (±25 %) et si chacun couvre (ou est couvert par) les mêmes joueurs qu'à ta table
+                    const okCfg = st => { if (hi < 0) return true; if (Math.abs(lr(st[hi], T.v[hi])) > .25) return false; for (let j = 0; j < n; j++) { if (j === hi) continue; const a0 = lr(T.v[hi], T.v[j]); const a1 = lr(st[hi], st[j]); if (Math.abs(a0) > .1 ? Math.sign(a0) !== Math.sign(a1) : Math.abs(a1) > .35) return false; } return true; };
+                    let best = null; (_tqULk[key] || []).forEach(e => { if (e.k !== key || !e.st || e.st.length !== n || !MC_SPOT[e.k] || !okCfg(e.st)) return; const d = tqCfgDist(T.v, e.st, T.h, +e.h || 0); if (!best || d < best.d) best = { e, d }; });
+                    if (best && best.d < eqD - .03 && best.d < .45) { try { if (Math.abs(Math.log(bb / Math.max(1, tqEff().E))) < .2) { _tqCfgHits[key] = best.e.solve; const sg = tqSig(); (_tqHitsBySig[sg] = _tqHitsBySig[sg] || {})[key] = best.e.solve; _tqCfgHit = tqPickHit(); } } catch (x) { } return best.e; }
                 } catch (e) { }
                 return base;
             };
@@ -13181,6 +13200,68 @@ function txRsRef(f, k) {
                 if (pvRef._sig !== sig) { pvRef._sig = sig; _pvRef = null; _tqCfgHits = {}; _tqCfgHit = null; const r = _pr.apply(this, arguments); hits[sig] = Object.assign({}, _tqCfgHits); _tqCfgHit = tqPickHit(); return r; }
                 const r = _pr.apply(this, arguments); _tqCfgHits = Object.assign({}, hits[sig] || {}); _tqCfgHit = tqPickHit(); return r;
             };
+        })();
+        // ===== Ranges adverses : la range que le modèle prête à chaque adversaire, nœud par nœud (comme l'app Spin) =====
+        (function () {
+            const LAB = { fold: 'Fold', limp: 'Limp', check: 'Check', call: 'Call', raise: 'Raise', shove: 'All-in' };
+            const cw = i => { const n = cname(i); return n.length === 2 ? 6 : n[2] === 's' ? 4 : 12; };
+            function oppIds(r) {
+                const ids = []; (r.opp || []).forEach(x => { if (x && x.id && r.Q[x.id]) ids.push(x.id); });
+                Object.keys(r.Q || {}).forEach(id => { const s = PV_OWN[id]; if (s && s !== r.me && !ids.includes(id)) ids.push(id); });
+                return ids;
+            }
+            function cellBg(q, acts, i) {
+                const parts = acts.map(a => [a, q[a] ? q[a][i] || 0 : 0]).filter(x => x[1] > .005); if (!parts.length) return null;
+                if (parts.length === 1) return PV_COL[parts[0][0]];
+                const tot = parts.reduce((s, x) => s + x[1], 0); let acc = 0;
+                return 'linear-gradient(135deg,' + parts.map(([a, v]) => { const s0 = acc; acc += v / tot; return `${PV_COL[a]} ${(100 * s0).toFixed(1)}% ${(100 * acc).toFixed(1)}%`; }).join(',') + ')';
+            }
+            function oppView() {
+                const P = pvCompute(), r = P.r, o = mtSt();
+                if (!r || !r.Q) return '<div class="text-sm text-slate-400 p-2">Pas de range adverse pour ce spot.</div>';
+                const ids = oppIds(r); if (!ids.length) return '<div class="text-sm text-slate-400 p-2">Pas de range adverse pour ce spot.</div>';
+                // par défaut : le nœud de l'adversaire qui répond à ta ligne dans « Le coup » ; un choix manuel vaut pour cette ligne
+                const AUTO = { '3BTN': { '': 'T_SR', 'BTN:R': 'T_SR', 'BTN:R SB:F': 'T_BRF', 'BTN:R SB:C': 'T_BRC', 'BTN:R SB:A': 'T_BRS', 'BTN:L': 'T_SL', 'BTN:L SB:F': 'T_BL', 'BTN:L SB:L': 'T_BLC', 'BTN:A': 'T_SAI', 'BTN:A SB:F': 'T_BAIF', 'BTN:A SB:C': 'T_BAIC' } };
+                let cur = ''; try { cur = tqStr(tqSeq()); } catch (e) { }
+                const au = (AUTO[tqKey()] || {})[cur], pick = o.pvOppSeq === cur ? o.pvOppId : null;
+                const id = ids.includes(pick) ? pick : ids.includes(au) ? au : ids[0], q = r.Q[id];
+                const acts = (PV_ACTS[id] || Object.keys(q)).filter(a => q[a]);
+                const T = {}; let W = 0; for (let i = 0; i < 169; i++) { const w = cw(i); W += w; acts.forEach(a => T[a] = (T[a] || 0) + w * (q[a][i] || 0)); }
+                const seatOf = x => PV_OWN[x] || (r.fmt === 'HU' || r.fmt === 'BvB' ? (r.me === 'SB' ? 'BB' : 'SB') : '');
+                const nm = x => esc((PV_NODE[x] || x).replace(/^(en (SB|BB|BTN)|au BTN), /, ''));
+                const tab = x => { const on = x === id, s = seatOf(x);
+                    return `<button data-pvo="${x}" class="px-2.5 min-h-[36px] rounded-lg text-[12px] font-bold ${on ? 'bg-sky-400 text-slate-900' : 'mt-btn bg-slate-800 text-slate-200'}">${s ? '<b>' + s + '</b> ' : ''}${nm(x)}</button>`; };
+                // onglets : les réponses directes à ta ligne (et le nœud affiché), le reste replié
+                const main = ids.filter(x => (r.opp || []).some(y => y && y.id === x) || x === id || x === au), rest = ids.filter(x => !main.includes(x));
+                const tabs = main.map(tab).join('') + (rest.length ? `<details class="w-full"${o.pvOppMore ? ' open' : ''}><summary data-pvmore="1" class="cursor-pointer text-[12px] text-sky-300 py-1">Autres lignes (${rest.length}) ▾</summary><div class="flex flex-wrap gap-1 mt-1">${rest.map(tab).join('')}</div></details>` : '');
+                const dot = a => `<span class="inline-block w-2.5 h-2.5 rounded-sm align-middle mr-1" style="background:${PV_COL[a]};${a === 'fold' ? 'border:1px solid #64748b' : ''}"></span>`;
+                const inf = (r.info || {})[id] || {}, pc = v => Math.round(100 * (v || 0)) + ' %';
+                let g = '<div class="grid gap-[2px] select-none mx-auto" style="grid-template-columns:repeat(13,minmax(0,1fr));max-width:min(100%,70vh)">';
+                for (let i = 0; i < 169; i++) { const bg = cellBg(q, acts, i), fd = q.fold ? q.fold[i] || 0 : 0, fg = !bg ? '#334155' : fd >= .5 ? '#94a3b8' : '#fff';
+                    g += `<div class="aspect-square rounded-[3px] font-bold leading-none flex items-center justify-center" title="${cname(i)} : ${acts.map(a => LAB[a] + ' ' + pc(q[a][i])).join(' · ')}" style="background:${bg || '#0b1220'};color:${fg};font-size:clamp(7px,1.3vw,13px)">${cname(i)}</div>`; }
+                g += '</div>';
+                return `<div class="flex flex-wrap gap-1 mb-1.5">${tabs}</div>
+                    <div class="text-[13px] text-slate-100 mb-1"><b>${esc(seatOf(id))} ${nm(id)}</b> · ${acts.map(a => `<span class="whitespace-nowrap mr-2">${dot(a)}${LAB[a]} <b>${pc(T[a] / W)}</b></span>`).join('')}</div>
+                    ${inf.ch ? `<div class="text-[11px] text-slate-400 mb-1.5">Théorie ${acts.map(a => LAB[a] + ' ' + pc(inf.ch[a])).join(' · ')}${inf.n ? ` · ta base : <b class="text-slate-300">${inf.n} obs.</b>` : ''} · range du profil choisi sur son siège (${esc(r.who || '')})</div>` : ''}
+                    ${g}`;
+            }
+            const _bar = pvBar;
+            pvBar = function (o) {
+                const h = _bar.apply(this, arguments), i = h.indexOf('</button>');
+                const b = `<button data-pvx="opp" class="px-3 h-11 rounded-xl text-[13px] font-bold ${o.pvOpp ? 'bg-sky-400 text-slate-900' : 'mt-btn bg-slate-800 text-slate-200'}">👁 ${o.pvOpp ? 'Leurs ranges' : 'Voir leurs ranges'}</button>`;
+                return i < 0 ? h : h.slice(0, i + 9) + b + h.slice(i + 9);
+            };
+            const _ga = pvGridArea;
+            pvGridArea = function () { if (mtSt().pvOpp) { try { return oppView(); } catch (e) { console.error(e); } } return _ga.apply(this, arguments); };
+            document.addEventListener('click', ev => {
+                const b = ev.target.closest('[data-pvx="opp"],[data-pvo],[data-pvx="cmp"],[data-pvmore]'), box = document.getElementById('mtBox'); if (!b || !box || !box.contains(b)) return;
+                const o = mtSt();
+                if (b.dataset.pvx === 'cmp') { o.pvOpp = false; return; }
+                if (b.dataset.pvmore) { o.pvOppMore = !o.pvOppMore; return; } // le <details> s'ouvre tout seul // le bouton « comparer » garde son propre traitement
+                ev.stopPropagation();
+                if (b.dataset.pvo) { o.pvOppId = b.dataset.pvo; try { o.pvOppSeq = tqStr(tqSeq()); } catch (e) { } } else { o.pvOpp = !o.pvOpp; if (o.pvOpp) o.pvCmp = false; }
+                settingsSave(); renderMT();
+            }, true);
         })();
     </script>
 </body>
