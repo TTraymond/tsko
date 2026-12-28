@@ -8942,7 +8942,7 @@
                         <div class="flex-1 text-center min-w-0"><div class="text-[15px] font-black text-white leading-none">${mtF1(st)}</div><div class="text-[9px] text-slate-400">BB</div></div>
                         <button data-mt="st+" data-k="${k}" class="w-8 h-11 rounded-lg bg-slate-800 text-lg font-bold shrink-0">+</button></div>
                     <div class="flex items-center gap-0.5"><button data-mt="hd-" data-k="${k}" class="w-8 h-11 rounded-lg bg-slate-800 text-lg font-bold shrink-0">−</button>
-                        <div class="flex-1 text-center min-w-0" title="Token niveau ${mtLvlOf(+o.hd[k] || 0)} · prime moyenne ${mtF1(o.hd[k])} € · tête utile ${mtF1(heU(bb, o.bbc, o.start))} bb à ce niveau de blindes (${mtF1(bb)} bb encaissés au total)"><div class="text-[14px] font-black text-amber-300 leading-none whitespace-nowrap">N${mtLvlOf(+o.hd[k] || 0)}</div><div class="text-[10px] font-bold ${o.on ? 'text-amber-200' : 'text-slate-500'} leading-tight whitespace-nowrap">${o.on ? mtF1(heU(bb, o.bbc, o.start)) + ' bb' : 'off'}</div></div>
+                        <div class="flex-1 text-center min-w-0" title="Token niveau ${mtLvlOf(+o.hd[k] || 0)} · prime moyenne ${mtF1(o.hd[k])} € · tête utile ${mtF1(heU(bb, mtPhB(o), 500))} bb à ce niveau de blindes (${mtF1(bb)} bb encaissés au total)"><div class="text-[14px] font-black text-amber-300 leading-none whitespace-nowrap">N${mtLvlOf(+o.hd[k] || 0)}</div><div class="text-[10px] font-bold ${o.on ? 'text-amber-200' : 'text-slate-500'} leading-tight whitespace-nowrap">${o.on ? mtF1(heU(bb, mtPhB(o), 500)) + ' bb' : 'off'}</div></div>
                         <button data-mt="hd+" data-k="${k}" class="w-8 h-11 rounded-lg bg-slate-800 text-lg font-bold shrink-0">+</button></div></div></div>`;
         }
         function mtTgLab(t) { if (t === 'field') return 'Field moyen'; if (t === 'nash') return 'Nash'; if (t.startsWith('p:')) return t.slice(2); if (t.startsWith('a:')) return t.slice(2); if (t.startsWith('c:')) return 'Perso ' + t.slice(2) + ' %';
@@ -8960,7 +8960,7 @@
         function mtFavAdd() { const o = mtSt(); o.fav.unshift({ n: mtFavName(), fmt: o.fmt, btn: o.btn, st: o.st.slice(), hd: o.hd.slice(), tg: o.tg.slice(), sit: o.sit, bbc: o.bbc }); o.fav = o.fav.slice(0, 40); settingsSave(); renderMT(); }
         function mtFavGo(i) { const o = mtSt(), f = o.fav[i]; if (!f) return; mtPush(); Object.assign(o, { fmt: f.fmt, btn: f.btn, st: f.st.slice(), hd: f.hd.slice(), tg: f.tg.slice(), sit: f.sit, bbc: f.bbc }); mtFixSit(); settingsSave(); _mtC = null; mtCell = null; renderMT(); }
         function mtFavDel(i) { const o = mtSt(); o.fav.splice(i, 1); settingsSave(); renderMT(); }
-        const mtSnap = () => { const o = mtSt(); return { fmt: o.fmt, btn: o.btn, st: o.st.slice(), hd: o.hd.slice(), tg: o.tg.slice(), sit: o.sit, bbc: o.bbc }; };
+        const mtSnap = () => { const o = mtSt(); return { fmt: o.fmt, btn: o.btn, st: o.st.slice(), hd: o.hd.slice(), tg: o.tg.slice(), sit: o.sit, bbc: o.bbc, lv: o.lv, ante: o.ante, start: o.start, buy: o.buy, ph: o.ph || '', phLv: o.phLv || null }; };
         const mtTouch = () => { settingsSave(); _mtC = null; renderMT(); };
         function mtPush() { mtHist.push(mtSnap()); if (mtHist.length > 30) mtHist.shift(); }
         function mtBack() { const x = mtHist.pop(); if (!x) return; Object.assign(mtSt(), x); mtFixSit(); settingsSave(); _mtC = null; mtCell = null; renderMT(); }
@@ -9688,7 +9688,7 @@ if(!ok)continue;const bd=board.slice();while(bd.length<5){const c=D[Math.floor(r
             return { S, n, hu, opp, seats, ord, last, cand, fmt: hu ? 'HU' : seats.length === 3 ? '3M3' : '3M2', rz, R0, pot, eff, ante: a, roleOf: k => rz < 0 ? 'L' : k === rz ? 'A' : 'C', fam, cards, ipOf: k => k === last, pos };
         }
         // la tête que tu gagnes en éliminant ce joueur (0 s'il te couvre)
-        const mpCovB = k => { const o = mtSt(); return (+o.st[0] || 0) >= (+o.st[k] || 0) ? heU(mtHdBB(k), o.bbc, o.start) : 0; };
+        const mpCovB = k => { const o = mtSt(); return (+o.st[0] || 0) >= (+o.st[k] || 0) ? heU(mtHdBB(k), mtPhB(o), 500) : 0; };
         const mpNm = k => { const o = mtSt(); return `${mtPosOf(k)} ${esc(mpShort(mtTgLab(o.tg[k] || 'field'), 16))}`; };
 
         // ---- turn et river ----
@@ -11616,11 +11616,11 @@ function txRsRef(f, k) {
         // Bulle (blindes 100 à 140, 3 joueurs) : dans le Mode table, on ne lit que les solves faits avec la vraie grille de prix, si la table ressemble à ce qui est solvé
         let _bulC = { k: '', v: false };
         function mcBul() { try { if (typeof MC_BUL0 === 'undefined' || !MC_BUL0.length) return false; const t = document.getElementById('tab-mt'); if (!t || t.classList.contains('hidden')) return false; const o = mtSt(); if (!o.on || mtN() !== 3) return false;
-            const b = (+o.bbc || 20) * 500 / (+o.start || 500); if (b <= 90 || (b >= 150 && b < 1200)) return false; /* 1200 et plus : une trentaine de joueurs restants, même pression que la bulle à tapis égaux ; à tapis inégaux le tapis court n'attend plus l'argent, on garde les solves d'après-bulle */ const k = [o.btn, o.st[0], o.st[1], o.st[2], b >= 1200].join(); if (_bulC.k === k) return _bulC.v;
+            const b = mtPhB(o); if (b <= 90 || (b >= 150 && b < 1200)) return false; /* 1200 et plus : une trentaine de joueurs restants, même pression que la bulle à tapis égaux ; à tapis inégaux le tapis court n'attend plus l'argent, on garde les solves d'après-bulle */ const k = [o.btn, o.st[0], o.st[1], o.st[2], b >= 1200, o.ph || ''].join(); if (_bulC.k === k) return _bulC.v;
             const s = [+o.st[0], +o.st[1], +o.st[2]].sort((x, y) => x - y); _bulC = { k, v: s[0] > 0 && s[1] <= 60 && (s[2] / s[0] <= 1.25 ? s[0] >= 10.5 && s[0] <= 38 : b < 1200 && s[0] >= 5 && s[0] <= 33) }; return _bulC.v; } catch (e) { return false; } }
         /* bulle, gros token d'un joueur que tout le monde peut éliminer (tapis presque égaux) : solve dédié au siège */
         let _tokC = {}; const _tokL = {};
-        function mcTok() { if (!MC_BULT.length || !mcBul()) return null; const o = mtSt(); if ((+o.bbc || 20) * 500 / (+o.start || 500) >= 150) return null; const k = [o.btn, o.st[0], o.st[1], o.st[2], o.hd[0], o.hd[1], o.hd[2], o.buy].join(); if (_tokC.k === k) return _tokC.v; let v = null;
+        function mcTok() { if (!MC_BULT.length || !mcBul()) return null; const o = mtSt(); if (mtPhB(o) >= 150) return null; const k = [o.btn, o.st[0], o.st[1], o.st[2], o.hd[0], o.hd[1], o.hd[2], o.buy].join(); if (_tokC.k === k) return _tokC.v; let v = null;
             const S = [0, 1, 2].map(i => +o.st[i]), a = Math.min(...S), z = Math.max(...S), H = [0, 1, 2].map(i => (+o.hd[i] || 0) * 5 / (+o.buy || 5)), j = H.indexOf(Math.max(...H)), m = H[j], r = Math.max(...H.filter((_, i) => i !== j));
             if (z / a <= 1.25 && a >= 16 && z <= 26 && m >= 11 && r <= m / 2 && r < 11) { const p = mtPosOf(j), n7 = m >= 24 && p === 'BB'; v = { p, m, n7, s: 'tok_bul_' + { BTN: 'bu', SB: 'sb', BB: 'bb' }[p] + (n7 ? '_n7' : '_n6') }; }
             _tokC = { k, v }; return v; }
@@ -11664,7 +11664,7 @@ function txRsRef(f, k) {
             return Math.min(st('SB'), st('BB'));
         }
         // valeur des têtes à la table (bb, part encaissée) : moyenne des sièges, 0 si têtes désactivées
-        function mcHead() { try { const o = mtSt(); if (!o.on) return 0; let s = 0; for (let k = 0; k < mtN(); k++) s += heEq(mtHdBB(k) || 0, o.bbc, o.start); return s / mtN(); } catch (e) { return 0; } }
+        function mcHead() { try { const o = mtSt(); if (!o.on) return 0; let s = 0; for (let k = 0; k < mtN(); k++) s += heEq(mtHdBB(k) || 0, mtPhB(o), 500); return s / mtN(); } catch (e) { return 0; } }
         function mcSpot(key) {
             const real = mcEff(key), hv = mcHead(), C = [];
             Object.entries(mcHrcIdx()).forEach(([id, e]) => { if (e.k === key && id.split('|').length === 3) C.push({ bb: +e.bb, h: +e.h || 0, e }); });
@@ -12092,7 +12092,7 @@ function txRsRef(f, k) {
         const _nlC = {};
         /* id du nodelock : d25 = première main (25 / 25 / 25) ; u19-28-52 = tapis BTN-SB-BB inégaux. L'ordre des tapis (qui couvre qui) décide ; la profondeur est vérifiée situation par situation (nlEff).
            Vérifié avec les solves du milieu (14/25/45, tokens inégaux : perte ≤ 0,011 bb aux coups principaux) et d'après la bulle (15/27/48 : ≤ 0,010). La bulle répond autrement : pas de nodelock inégal pour elle. */
-        const nlPh = () => { const o = mtSt(), B = (+o.bbc || 20) * 500 / (+o.start || 500); return B <= 30 ? 'd' : B <= 60 ? 'm' : B <= 90 || B >= 150 && B < 290 ? 'a' : null; };
+        const nlPh = () => { const o = mtSt(), B = mtPhB(o); return B <= 30 ? 'd' : B <= 60 ? 'm' : B <= 90 || B >= 150 && B < 290 ? 'a' : null; };
         const nlTxt = e => e.st ? `tapis ${e.st.join(' / ')} bb (BTN / SB / BB)` : '25 bb chacun, première main', nlPT = e => e && e.ph === 'm' ? 'milieu de tournoi' : ({ d: 'début de tournoi', m: 'fait au début, contrôlé pour le milieu', a: 'fait au début, solves identiques à cette phase' })[nlPh()] || '';
         const nlTb = () => { const o = mtSt(), v = {}; for (let s = 0; s < 3; s++) v[mtPosOf(s)] = +o.st[s] || 0; return [v.BTN, v.SB, v.BB]; };
         function nlEff(k, s) { const me = { btn: 0, sb: 1, bb: 2 }[k.split('_')[1]], m = Math.min; if (k === 'b3_btn_open') return m(s[0], Math.max(s[1], s[2])); if (/^b3_(sb_open|sb_limp_vs|sb_raise_vs|bb_vs_sb|bb_iso_vs_sb|bb_3b_vs_sb)/.test(k)) return m(s[1], s[2]);
@@ -12431,7 +12431,7 @@ function txRsRef(f, k) {
                 : [['T3XvS', `BTN ${nm('BTN')} shove`], ['T3XvSC', 'BTN shove + SB call'], ...(tqOver() ? [['T3XvSA', 'BTN shove + SB all-in par-dessus']] : []), ['T3XvR', `BTN ${nm('BTN')} min-raise`], ['T3XvRS', 'BTN min-raise + SB shove'], ['T3XvRC', 'BTN min-raise + SB call'], ['T3X3S', 'Je 3-bet, BTN shove'], ['T3XvL', 'BTN limpe, SB fold'], ['T3XvLC', 'BTN limpe, SB complète'], ['T3XvLS', 'BTN limpe, SB shove'], ['T3XvLR', `BTN limpe, SB ${rs}`], ['T3XRL', `BTN limpe, SB fold, je ${rb}, BTN shove`]];
             return [...t3.map(([k, l]) => ['pv:t:' + k, l]), ...bvb];
         }
-        const pvHd = p => { const o = mtSt(); return o.on ? heU(mtHdBB(mtSeatOf(p)), o.bbc, o.start) : 0; };
+        const pvHd = p => { const o = mtSt(); return o.on ? heU(mtHdBB(mtSeatOf(p)), mtPhB(o), 500) : 0; };
         function pvCompute() {
             pvCfgSync(); { const o0 = mtSt(), sp = p => +o0.st[mtSeatOf(p)] || 10; pvAutoSz(Math.min(sp('SB'), sp('BB'))); } const o = mtSt(), key = mtKey() + '|' + pvDK() + '|' + JSON.stringify(PV_CFG) + '|' + (o.ante ?? ''); if (_pvC && _pvC.key === key) return _pvC;
             const [, f, k] = String(o.sit).split(':'), me = mtPosOf(0), hero = playerSelect.value, st = {}, tg = {}, n = mtN();
@@ -12477,7 +12477,7 @@ function txRsRef(f, k) {
             const P = pvCompute(), p = P.r, o = mtSt();
             if (!p) return `<div class="rounded-xl bg-amber-500/10 border border-amber-500/40 p-3 text-amber-100 text-sm">${P.err ? 'Erreur de calcul : ' + esc(P.err) : 'Ce spot n’existe pas à ces stacks (la relance engagerait trop de jetons) ou personne n’y arrive.'}</div>`;
             const A = p.A, dot = a => `<span class="inline-block w-2.5 h-2.5 rounded-sm align-middle mr-1" style="background:${PV_COL[a]};${a === 'fold' ? 'border:1px solid #64748b' : ''}"></span>`, L = a => pvLab(p.k, a, p.fmt);
-            const hs = P.heads.length ? `💀 Têtes utiles incluses dans tes EV de tapis (une tête compte à ${Math.round(100 * heF(o.bbc, o.start))} % à ce niveau) : ${P.heads.map(([q, v]) => `${q} ${pvF1(v)} BB`).join(' · ')} <span class="text-slate-500">(tu le${P.heads.length > 1 ? 's' : ''} couvres)</span>` : o.on ? '💀 Aucune tête à gagner ici : tu ne couvres personne. Charte sans tête (approximation : les autres jouent pour ta tête et paient plus large ; solves « joueur couvert » à venir).' : '💀 Têtes off : chip EV pur.';
+            const hs = P.heads.length ? `💀 Têtes utiles incluses dans tes EV de tapis (une tête compte à ${Math.round(100 * heF(mtPhB(o), 500))} % à ce niveau) : ${P.heads.map(([q, v]) => `${q} ${pvF1(v)} BB`).join(' · ')} <span class="text-slate-500">(tu le${P.heads.length > 1 ? 's' : ''} couvres)</span>` : o.on ? '💀 Aucune tête à gagner ici : tu ne couvres personne. Charte sans tête (approximation : les autres jouent pour ta tête et paient plus large ; solves « joueur couvert » à venir).' : '💀 Têtes off : chip EV pur.';
             return `<div class="mt-surf rounded-xl bg-slate-900 border border-white/10 px-3 py-2">
                 ${p.anchored || p.nl ? '' : '<div class="text-xs text-amber-300 mb-1">⚠ Pas de solve HRC pour ce spot : aucun conseil. Dis-le à Claude, on fera le solve.</div>'}
                 <div class="text-[13px] text-slate-100 leading-relaxed"><span class="text-slate-400">Grille :</span> ${A.filter(a => p.share[a] >= .5).map(a => `<span class="whitespace-nowrap mr-2">${dot(a)}${L(a)} <b>${Math.round(p.share[a])} %</b></span>`).join('')}</div>
@@ -12874,11 +12874,11 @@ function txRsRef(f, k) {
             const S = [500, 600, 700, 800, 1000, 1250, 1500, 1750, 2000, 2500, 3000, 3500, 4000], A = [120, 140, 160, 200, 250, 300, 350, 400, 500, 600, 700, 800, 1000];
             for (let m = 1; L.length < 80; m *= 10) S.forEach((s, i) => { if (L.length < 80) L.push([s * m, 2 * s * m, A[i] * m]); }); return L; })();
         const trLvFmt = x => x >= 1e6 ? (x / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + 'M' : x >= 1e3 ? (x / 1e3).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + 'k' : String(x);
-        const mtLvCur = o => { if (o.lv >= 1 && o.lv <= TR_LV.length && TR_LV[o.lv - 1][1] === o.bbc) return o.lv; const i = TR_LV.findIndex(l => l[1] === o.bbc); return i >= 0 ? i + 1 : null; };
-        function mtLvSet(o, n) { n = Math.max(1, Math.min(TR_LV.length, Math.round(n))); const l = TR_LV[n - 1]; o.lv = n; o.bbc = l[1]; o.ante = Math.round(1000 * l[2] / l[1]) / 1000; }
+        const mtLvCur = o => { const T = mtTR(o); if (o.lv >= 1 && o.lv <= T.length && T[o.lv - 1][1] === o.bbc) return o.lv; const i = T.findIndex(l => l[1] === o.bbc); return i >= 0 ? i + 1 : null; };
+        function mtLvSet(o, n) { const T = mtTR(o); n = Math.max(1, Math.min(T.length, Math.round(n))); const l = T[n - 1]; o.lv = n; o.bbc = l[1]; o.ante = Math.round(1000 * l[2] / l[1]) / 1000; }
         function mtLvRow(o) {
-            const n = mtLvCur(o), l = n ? TR_LV[n - 1] : null, b = (d, t) => `<button data-mt="lv" data-v="${d}" class="w-11 h-11 rounded-xl text-[18px] font-black mt-btn bg-slate-800 text-slate-200" aria-label="${d > 0 ? 'Niveau suivant' : 'Niveau précédent'}">${t}</button>`;
-            const info = l ? `<span class="text-[13px] font-bold text-sky-300">${trLvFmt(l[0])}/${trLvFmt(l[1])}</span><span class="text-[11px] text-slate-400">ante ${trLvFmt(l[2])}${o.hd && o.hd[0] > 0 ? ' · tête utile ' + mtF1(heU(mtHdBB(0), o.bbc, o.start)) + ' bb' : ''}</span>` : `<span class="text-[12px] text-slate-400">${o.bbc / 2}/${o.bbc} (hors structure)</span>`;
+            const n = mtLvCur(o), l = n ? mtTR(o)[n - 1] : null, b = (d, t) => `<button data-mt="lv" data-v="${d}" class="w-11 h-11 rounded-xl text-[18px] font-black mt-btn bg-slate-800 text-slate-200" aria-label="${d > 0 ? 'Niveau suivant' : 'Niveau précédent'}">${t}</button>`;
+            const info = l ? `<span class="text-[13px] font-bold text-sky-300">${trLvFmt(l[0])}/${trLvFmt(l[1])}</span><span class="text-[11px] text-slate-400">ante ${trLvFmt(l[2])}${o.hd && o.hd[0] > 0 ? ' · tête utile ' + mtF1(heU(mtHdBB(0), mtPhB(o), 500)) + ' bb' : ''}</span>` : `<span class="text-[12px] text-slate-400">${o.bbc / 2}/${o.bbc} (hors structure)</span>`;
             return `${b(-1, '−')}<input data-mt="lvIn" type="number" min="1" max="${TR_LV.length}" step="1" value="${n || ''}" placeholder="niv." class="w-14 h-11 rounded-xl bg-slate-950 border border-sky-600 text-center text-[17px] font-black text-white" aria-label="Niveau de blindes">${b(1, '+')}<span class="flex flex-col leading-tight ml-1">${info}</span>`; }
         document.addEventListener('click', ev => {
             const b = ev.target.closest('[data-mt="lv"]'), box = document.getElementById('mtBox'); if (!b || !box || !box.contains(b)) return;
@@ -12890,6 +12890,38 @@ function txRsRef(f, k) {
         document.head.insertAdjacentHTML('beforeend', '<style>#mtBox > .fixed.inset-0{background:#020617}#mtBox > .fixed.inset-0.mtLight{background:#eef2f7}</style>');
         { let _fs0 = false; const _rf = renderMT; renderMT = function () { try { const o = mtSt(); if (!_fs0) { _fs0 = true; if (o.fs) mtFs = true; } } catch (e) { } return _rf.apply(this, arguments); }; }
         document.addEventListener('click', ev => { const b = ev.target.closest('[data-mt="fs"]'), box = document.getElementById('mtBox'); if (!b || !box || !box.contains(b)) return; try { mtSt().fs = !mtFs; settingsSave(); } catch (e) { } }, true);
+        // --- TRIDENT SPÉCIAL ET PHASES (28/12/2026) : structure à 5 000 jetons (100/200 au niveau 1 = la même ×10, W Series 10 €) et phase du tournoi choisie à la main ---
+        const TR_LVS = TR_LV.map((l, i) => { const a = [25, 30, 35, 40]; return [l[0] === 12 ? 125 : l[0] === 17 ? 175 : l[0] * 10, l[1] * 10, i < 4 ? a[i] : l[2] * 10]; });
+        const mtSp = o => (+o.start || 500) === 5000, mtTR = o => mtSp(o) ? TR_LVS : TR_LV;
+        // lv = niveau habituel de la phase [classique ≈ 2 500 entrées, spécial ≈ 20 000 entrées] ; b = blinde de référence (structure à 500 jetons) qui choisit solves et valeur des têtes
+        const MT_PH = { bul: { t: 'Bulle', b: 120, lv: [11, 11], in: [[91, 149], [91, 149]] }, abul: { t: 'Après bulle', b: 200, lv: [14, 14], in: [[150, 999], [150, 4999]] }, ptf: { t: 'Proche TF', b: 1500, lv: [24, 36], in: [[1000, 2999], [5000, 19999]] }, tf: { t: 'Quasi TF', b: 4000, lv: [31, 43], in: [[3000, 1e9], [20000, 1e9]] } };
+        const mtB5 = o => (+o.bbc || 20) * 500 / (+o.start || 500);
+        function mtPhB(o) { if (MT_PH[o.ph]) return MT_PH[o.ph].b; const b = mtB5(o); return mtSp(o) && b > 1000 ? Math.max(1000, b / 8) : b; /* spécial : environ 8 fois plus d'entrées, la fin arrive plus tard */ }
+        const mtPhOf = o => { if (MT_PH[o.ph]) return o.ph; const b = mtPhB(o); return b > 90 && b < 150 ? 'bul' : b >= 3500 ? 'tf' : b >= 1200 ? 'ptf' : b >= 150 ? 'abul' : ''; };
+        const MT_WARN = { bul: '⚠ Bulle : tu risques de sauter sans rien. Paie les tapis plus serré.', ptf: '⚠ Proche de la table finale : gros paliers. Paie les tapis plus serré.', tf: '⚠ Demi-finale ou finale : paliers énormes. Paie les tapis plus serré.' };
+        function mtPhBar(o) {
+            const sp = mtSp(o), cur = mtPhOf(o), pin = !!MT_PH[o.ph], w = MT_WARN[cur];
+            const B = (a, v, t, on, c, ti) => `<button type="button" data-mt="${a}" data-v="${v}" title="${esc(ti)}" aria-pressed="${on}" class="h-10 px-2.5 rounded-xl text-[12.5px] font-bold whitespace-nowrap ${on ? c : 'mt-btn bg-slate-800 text-slate-200'}">${t}</button>`;
+            const near = v => !pin && cur === v ? ' ring-2 ring-white/50' : '';
+            return `<div id="mtPhBar" class="mb-2"><div class="flex flex-wrap items-center gap-1.5">
+                ${B('struct', '500', 'Classique', !sp, 'bg-sky-600 text-white', 'Trident classique : 500 jetons, niveau 1 à 10/20')}${B('struct', '5000', 'Spécial', sp, 'bg-sky-600 text-white', 'Trident spécial : 5 000 jetons, niveau 1 à 100/200')}
+                <span class="w-px h-7 bg-white/20 mx-1"></span>
+                ${B('phase', '', 'Auto', !pin, 'bg-slate-600 text-white', 'La phase suit le niveau de blindes')}${Object.keys(MT_PH).map(k => B('phase', k, MT_PH[k].t, pin && o.ph === k, k === 'abul' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white', k === 'bul' ? 'Les derniers éliminés avant les places payées' : k === 'abul' ? 'Une fois dans l\'argent' : k === 'ptf' ? 'Environ 25 à 7 joueurs restants' : 'Demi-finale et table finale : 6 joueurs ou moins').replace('class="h-10', `class="h-10${near(k)}`)).join('')}</div>
+                ${w ? `<div class="mt-1.5 text-[13px] font-bold text-rose-100">${w}${pin ? '' : ' <span class="font-normal">(d\'après le niveau)</span>'}</div>` : ''}</div>`;
+        }
+        function mtPhSet(o, v) {
+            if (!MT_PH[v] || o.ph === v) { if (o.phLv) mtLvSet(o, o.phLv); o.ph = ''; o.phLv = null; return; }
+            const i = mtSp(o) ? 1 : 0, b = mtB5(o), [x, y] = MT_PH[v].in[i]; if (!MT_PH[o.ph]) o.phLv = mtLvCur(o) || null; o.ph = v; if (b < x || b > y) mtLvSet(o, MT_PH[v].lv[i]);
+        }
+        function mtStructSet(o, s) {
+            if (s === (+o.start || 500)) return; const n = mtLvCur(o) || 1, k = o.hd.map(v => mtLvlOf(+v || 0)), ex = o.hd.map((v, i) => Math.abs((mtLvls()[k[i] - 1] || 0) - v) < .01), f0 = +o.buy || 5;
+            o.start = s; o.buy = s === 5000 ? 10 : 5; const L = mtLvls(); o.hd = o.hd.map((v, i) => ex[i] ? L[k[i] - 1] : Math.round(100 * v * o.buy / f0) / 100); /* même niveau de token */
+            mtLvSet(o, MT_PH[o.ph] ? MT_PH[o.ph].lv[s === 5000 ? 1 : 0] : n);
+        }
+        document.addEventListener('click', ev => {
+            const b = ev.target.closest('[data-mt="struct"],[data-mt="phase"]'), box = document.getElementById('mtBox'); if (!b || !box || !box.contains(b)) return;
+            ev.stopPropagation(); ev.preventDefault(); const o = mtSt(); mtPush(); if (b.dataset.mt === 'struct') mtStructSet(o, +b.dataset.v); else mtPhSet(o, b.dataset.v); settingsSave(); _mtC = null; try { renderMT(); } catch (e) { console.error(e); } }, true);
+        document.head.insertAdjacentHTML('beforeend', '<style>#mtBox.mt-alert{background:#4f0918;box-shadow:0 0 0 10px #4f0918;border-radius:12px}#mtBox.mt-alert > .fixed.inset-0{background:#4f0918}#mtBox.mt-alert > .fixed.inset-0.mtLight{background:#fecdd3}#mtBox .mtLight #mtPhBar .text-rose-100{color:#9f1239}</style>');
         // Outils maison dépassés par HRC, retirés le 24/12/2026 : Solveur 3-way maison, Ranges cEV vs SKO (O'Kearney), option Nash du Mode table
         const RETIRES = ['solv', 'dara', 'sim', 'arcade', 'plan', 'xp', 'sheet']; // 27/12 v154 : plans de jeu, exploit post-flop, aide-mémoire (calculés contre le field par l'app, sans nodelock HRC)
         // 27/12 : Arcade (jeux sur l'ancien Nash push/fold) retirée // 27/12 : Simulateur maison retiré aussi
@@ -12928,7 +12960,7 @@ function txRsRef(f, k) {
             const cov = [], by = [];
             for (let k = 1; k < n; k++) { if (me >= st[k]) cov.push(k); else by.push(k); }
             const hv = cov.length ? cov.reduce((a, k) => a + (mtHdBB(k) || 0), 0) / cov.length : 0;
-            const myH = mtHdBB(0) || 0, bbc = +o.bbc || 20;
+            const myH = mtHdBB(0) || 0, bbc = mtPhB(o);
             const phase = bbc <= 40 ? 'début' : bbc < 100 ? 'milieu' : 'fin';
             return { o, n, st, me, eff, cov, by, hv, myH, bbc, phase, hu: o.fmt === 'HU', pos: mtPosOf(0) };
         }
@@ -12936,14 +12968,14 @@ function txRsRef(f, k) {
             const r1 = { t: '', c: '', src: '' }, r2 = { t: '', src: '' }, f1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
             const D = !S.hu && typeof nlD === 'function' ? nlD() : null;
             if (S.phase === 'fin' && !D) {
-                r1.c = 'slate'; r1.t = '⚪ Bulle et fin de tournoi : pas encore de solve ICM, les ranges affichées sont celles du début.';
-                r1.src = 'Les solves de fin de tournoi (vraie grille de paiement) sont prévus dans le plan.';
+                const ph = mtPhOf(S.o), bu = !S.hu && mcBul(); r1.c = MT_WARN[ph] ? 'rose' : 'slate'; r1.t = ph === 'bul' ? (bu ? '🔴 Bulle : ranges calculées avec la vraie grille de prix.' : '🔴 Bulle : pas de solve de bulle pour ces tapis, joue plus serré que la grille.') : ph === 'abul' || !ph ? '⚪ Après la bulle : la pression retombe, ranges réglées sur les solves d’après-bulle.' : bu ? '🔴 Fin de tournoi : ranges de bulle, vérifiées à 25, 9, 6 et 3 joueurs restants (tapis égaux).' : '🔴 Fin de tournoi : pas de solve pour ces tapis inégaux, joue plus serré que la grille.';
+                r1.src = 'Solves HRC avec la grille de paiement du Trident 5 € (2 500 entrées, 314 payés).';
                 r2.t = 'Les têtes pèsent moins et les paliers plus : prudence sur les tapis limites.'; return [r1, r2];
             }
-            const key = S.hu ? 'hu_sb_open' : 'b3_btn_open', e = znFind(key, S.eff, heEq(S.hv, S.bbc, S.o.start));
+            const key = S.hu ? 'hu_sb_open' : 'b3_btn_open', e = znFind(key, S.eff, heEq(S.hv, S.bbc, 500));
             if (!e) return null;
             const J = znPct(e, 'JAM'), R = znPct(e, 'RAISE'), L = znPct(e, 'LIMP'), who = S.hu ? 'SB' : 'BTN';
-            const tag = `${f1(S.eff)} bb${S.hv > 0 ? ' · tête utile ' + f1(heU(S.hv, S.bbc, S.o.start)) + ' bb' : ''}`;
+            const tag = `${f1(S.eff)} bb${S.hv > 0 ? ' · tête utile ' + f1(heU(S.hv, S.bbc, 500)) + ' bb' : ''}`;
             r1.src = `Solve HRC ${e.solve} (${+e.bb} bb, tête ${+e.h || 0} bb), ${who} premier à parler.`;
             if (J >= 40) { r1.c = 'rose'; r1.t = `🔴 Zone tapis (${tag}) : tapis ou fold, pas de min-raise. ${who} : tapis ${J} %, min-raise ${R} %.`; }
             else if (J >= 10) { r1.c = 'amber'; r1.t = `🟠 Zone de bascule (${tag}) : ${who} tapis ${J} %, min-raise ${R} %, limp ${L} %.`; }
@@ -12954,12 +12986,12 @@ function txRsRef(f, k) {
             // ligne 2 : la consigne la plus utile à cet instant
             if (S.by.length && S.myH >= 4) {
                 const p = S.by.map(k => mtPosOf(k)).join(', ');
-                r2.t = `Tu es couvert par ${p} : ta tête (${f1(heU(S.myH, S.bbc, S.o.start))} bb utiles) est en jeu ; en payant, tu ne gagnes pas la sienne.`;
+                r2.t = `Tu es couvert par ${p} : ta tête (${f1(heU(S.myH, S.bbc, 500))} bb utiles) est en jeu ; en payant, tu ne gagnes pas la sienne.`;
                 r2.src = 'Quand on est couvert, on ne gagne pas de tête en payant : seul le pot compte.';
             } else if (S.cov.length && S.hv >= 4 && !S.hu) {
-                const c = znFind('b3_bb_vs_btn_jam', S.eff, heEq(S.hv, S.bbc, S.o.start)), C = znPct(c, 'CALL');
+                const c = znFind('b3_bb_vs_btn_jam', S.eff, heEq(S.hv, S.bbc, 500)), C = znPct(c, 'CALL');
                 const fld = S.phase === 'début' ? znNear(ZN_FIELD.btnJam, S.eff) : null;
-                r2.t = `Tu couvres : la tête pèse ${f1(heU(S.hv, S.bbc, S.o.start))} bb utiles. Face à un tapis du BTN, la BB paie ${C} % des mains (HRC)` + (fld ? (C - fld >= 10 ? `, le field seulement ${fld} %.` : `, le field ${fld} %.`) : '.');
+                r2.t = `Tu couvres : la tête pèse ${f1(heU(S.hv, S.bbc, 500))} bb utiles. Face à un tapis du BTN, la BB paie ${C} % des mains (HRC)` + (fld ? (C - fld >= 10 ? `, le field seulement ${fld} %.` : `, le field ${fld} %.`) : '.');
                 r2.src = (c ? `Solve HRC ${c.solve} (call face à une range de tapis GTO). ` : '') + (fld ? 'Field : base Trident, début de tournoi, n ≥ 100.' : '');
                 if (J >= 10 && fld && C - fld >= 10) r2.t += ' Tes tapis passent souvent.';
             } else if (S.phase === 'milieu' && S.hv < 4) {
@@ -12999,7 +13031,7 @@ function txRsRef(f, k) {
                 const n = mtN(), st = o.st.slice(0, n).map(Number), me = st[0] || 0, cov = [];
                 for (let k = 1; k < n; k++) if (me >= st[k]) cov.push(k);
                 if (!cov.length) return 0;
-                return cov.reduce((a, k) => a + heEq(mtHdBB(k) || 0, o.bbc, o.start), 0) / cov.length; // tête équivalente dans les solves (tête utile)
+                return cov.reduce((a, k) => a + heEq(mtHdBB(k) || 0, mtPhB(o), 500), 0) / cov.length; // tête équivalente dans les solves (tête utile)
             } catch (e) { return 0; }
         };
 
@@ -13154,21 +13186,23 @@ function txRsRef(f, k) {
                 if (nx.who === p) c.classList.add('ring-2', 'ring-yellow-300');
             });
             // niveau dans un coin de la table
-            const table = cards[0].parentElement && cards[0].parentElement.parentElement;
-            if (table && !table.querySelector('#tqLv')) {
-                const n = mtLvCur(o), l = n ? TR_LV[n - 1] : null;
+            const flat = cards[0].parentElement.classList.contains('grid'), table = cards[0].parentElement && (flat ? cards[0].parentElement : cards[0].parentElement.parentElement); /* vue « Cartes » : les sièges sont dans une simple grille */
+            if (table && !flat && !table.querySelector('#tqLv')) {
+                const n = mtLvCur(o), l = n ? mtTR(o)[n - 1] : null;
                 table.insertAdjacentHTML('beforeend', `<div id="tqLv" class="absolute left-2 bottom-2 flex items-center gap-1 rounded-xl bg-slate-950/85 border border-white/10 px-1.5 py-1 z-10">
                     <button data-mt="lv" data-v="-1" class="w-8 h-8 rounded-lg mt-btn bg-slate-800 text-slate-200 font-black" aria-label="Niveau précédent">−</button>
                     <span class="text-center leading-tight px-1"><span class="block text-[11px] font-black text-sky-300">Niv. ${n || '?'}</span><span class="block text-[10px] text-slate-400">${l ? trLvFmt(l[0]) + '/' + trLvFmt(l[1]) : (o.bbc / 2) + '/' + o.bbc}</span></span>
                     <button data-mt="lv" data-v="1" class="w-8 h-8 rounded-lg mt-btn bg-slate-800 text-slate-200 font-black" aria-label="Niveau suivant">+</button></div>`);
             }
+            if (table && table.parentElement && !box.querySelector('#mtPhBar')) table.insertAdjacentHTML('beforebegin', mtPhBar(o)); box.classList.toggle('mt-alert', !!MT_WARN[mtPhOf(o)]);
             tqFit(table, cards);
             const col = table && table.parentElement; if (!col) return;
             // anciennes listes de situations : remplacées par les boutons
             [...col.children].forEach(ch => {
+                if (ch === table || ch.id === 'mtPhBar') return;
                 const t = ch.textContent || '';
                 if (ch.querySelector('[data-mt="sit"]') || /CE QUI SE PASSE AVANT MA D/i.test(t)) ch.style.display = 'none';
-                const lv = ch.querySelector('[data-mt="lvIn"]'); if (lv && !ch.querySelector('[data-mt="all"]')) ch.style.display = 'none';
+                const lv = ch.querySelector('[data-mt="lvIn"]'); if (lv && !flat && !ch.querySelector('[data-mt="all"]')) ch.style.display = 'none';
             });
             if (!col.querySelector('#tqBox')) table.insertAdjacentHTML('afterend', tqCrumb());
             const hud = col.querySelector('#hudBar'); if (hud) col.appendChild(hud);
@@ -13207,7 +13241,7 @@ function txRsRef(f, k) {
             else if (mi && !kgI) { lvl = Math.max(lvl, 1); why.push(`interpolé entre ${mi[1]} et ${mi[2]} bb`); }
             const mx = /extrapolé (\d+)[–-](\d+) BB/.exec(txt); if (mx && !hit) { const a0 = +mx[1]; lvl = Math.max(lvl, E < .6 * a0 ? 2 : 1); why.push(`extrapolé depuis les solves ${mx[1]} et ${mx[2]} bb (aucun solve plus court)`); }
             if (uneq && !covd && !hit) { lvl = Math.max(lvl, 1); why.push('tapis inégaux : solve à tapis égaux (solves chip leader et étagés à venir)'); }
-            if (o.on) { const b5 = (+o.bbc || 20) * 500 / (+o.start || 500); // phase du tournoi (niveaux de la structure à 500 jetons)
+            if (o.on) { const b5 = mtPhB(o); // phase du tournoi (niveaux de la structure à 500 jetons)
                 if (b5 > 90 && b5 < 150) { if (mcBul()) { const tk = mcTok(), H5 = [0, 1, 2].map(i => (+o.hd[i] || 0) * 5 / (+o.buy || 5)), j5 = H5.indexOf(Math.max(...H5)), big = H5[j5] >= 24;
                     if (tk && big && !tk.n7) lvl = Math.max(lvl, 1);
                     why.unshift(tk ? `BULLE : solve avec un gros token en ${tk.p} (${tk.n7 ? '33' : '15,80'} €)${big && !tk.n7 ? ', le sien vaut plus : va un peu plus large contre lui' : ''}` : 'BULLE : solves faits avec la vraie grille de prix, tokens ordinaires (6,50 €)');
@@ -13223,7 +13257,7 @@ function txRsRef(f, k) {
         }
         let _tqFko = null;
         function tqLeak() {
-            const o = mtSt(), { st, me, oth } = tqEff(); if (o.fmt === 'HU' || me !== 'BTN' || (o.bbc || 20) > 40) return '';
+            const o = mtSt(), { st, me, oth } = tqEff(); if (o.fmt === 'HU' || me !== 'BTN' || mtPhB(o) > 40) return '';
             const seq = tqSeq(); if (seq.length && !(seq.length === 1 && seq[0].startsWith('BTN:'))) return '';
             const hero = playerSelect.value; if (!hero) return '';
             if (!_tqFko || _tqFko.hero !== hero || _tqFko.n !== allParsedHands.length) { let D = []; try { D = fkoData(hero); } catch (e) { } _tqFko = { hero, n: allParsedHands.length, D }; }
@@ -13290,7 +13324,7 @@ function txRsRef(f, k) {
                 (_tqULk[key] || []).forEach(e => { if (MC_SPOT[e.k] && e.bb > 0 && +e.bb < mn) S2.add(+e.bb); }); // plus court que tous les solves égaux (ex. 6 bb) : seuls les solves inégaux couvrent
                 C[key] = [...S2].sort((x, y) => y - x); } return C[key].slice(); }; })();
         function tqTableCfg() {
-            const o = mtSt(), n = mtN(), st = {}, hd = []; for (let s = 0; s < n; s++) { st[mtPosOf(s)] = +o.st[s] || 0; hd.push(o.on ? heEq(mtHdBB(s) || 0, o.bbc, o.start) : 0); }
+            const o = mtSt(), n = mtN(), st = {}, hd = []; for (let s = 0; s < n; s++) { st[mtPosOf(s)] = +o.st[s] || 0; hd.push(o.on ? heEq(mtHdBB(s) || 0, mtPhB(o), 500) : 0); }
             const order = o.fmt === 'HU' ? ['SB', 'BB'] : ['BTN', 'SB', 'BB'];
             return { v: order.map(p => st[p]), h: hd.reduce((a, b) => a + b, 0) / Math.max(1, hd.length), hu: o.fmt === 'HU' };
         }
@@ -13307,7 +13341,7 @@ const TQ_PO = [[.25, .4], [.25, .65], [.42, .65], [.6, .9], [.9, 1.3]], TQ_PD = 
                     const tab = document.getElementById('tab-mt'); if (!tab || tab.classList.contains('hidden') || !_tqUL || !_tqUL.length) return base;
                     const T = tqTableCfg(); if (!T.v.every(x => x > 0)) return base; const bvb = !T.hu && TQ_BVB(key);
                     if (bvb) { // on raisonne à deux : SB et BB ; tapis ramenés à la profondeur demandée, pour interpoler entre deux solves du même type
-                        const o = mtSt(), hOf = p => { for (let s = 0; s < 3; s++) if (mtPosOf(s) === p) return o.on ? heEq(mtHdBB(s) || 0, o.bbc, o.start) : 0; return 0; };
+                        const o = mtSt(), hOf = p => { for (let s = 0; s < 3; s++) if (mtPosOf(s) === p) return o.on ? heEq(mtHdBB(s) || 0, mtPhB(o), 500) : 0; return 0; };
                         const E = Math.min(T.v[1], T.v[2]), f = bb / Math.max(1, E), v = [T.v[1] * f, T.v[2] * f], rl = Math.log(Math.min(v[0], 80) / Math.min(v[1], 80));
                         if (Math.abs(Math.log(f)) > .35) return base; const eqS = Math.abs(rl) <= .012, bt = e => .02 * Math.min(2, Math.abs(Math.log(+e.st[0] / T.v[0]))); // à égalité, on préfère le solve dont le BTN ressemble
                         const hh = eqS ? (hOf('SB') + hOf('BB')) / 2 : hOf(rl > 0 ? 'BB' : 'SB'); // seule la tête du joueur couvert peut tomber
