@@ -8973,14 +8973,14 @@
             allParsedHands.forEach(h => { if (h.buyin === 0 || h.players.length !== 3 || !h.players.includes(hero)) return; const bb = bbOf(h) || 20, so = trSeatOrder(h);
                 const raw = ['btn', 'sb', 'bb'].map(p => so[p] ? h.stacks[so[p]] / bb : 0); if (raw.some(x => !(x > 0))) return;
                 const me = raw[['btn', 'sb', 'bb'].findIndex(p => so[p] === hero)], eff = Math.min(me, Math.max(...raw.filter((_, i) => so[['btn', 'sb', 'bb'][i]] !== hero)));
-                const hd = h.bounty && h.bounty[so.btn] != null ? +h.bounty[so.btn] : 2.5;
+                const hd = ['btn', 'sb', 'bb'].map(p => h.bounty && h.bounty[so[p]] != null ? +h.bounty[so[p]] : 2.5);
                 const add = (o, R) => { const key = raw.map(v => Math.max(R, Math.round(v / R) * R)).join('/'), x = o[key] || (o[key] = { key, n: 0, bb: [], hd: [] }); x.n++; x.bb.push(bb); x.hd.push(hd); };
                 add(G.all, 5); if (eff <= 15) add(G.short, 5); });
             const med = L => { const A = L.slice().sort((a, b) => a - b); return A[A.length >> 1]; };
-            const top = (o, k, m) => Object.values(o).filter(x => x.n >= m).sort((a, b) => b.n - a.n).slice(0, k).map(x => ({ key: x.key, n: x.n, bb: med(x.bb), hd: med(x.hd) }));
+            const top = (o, k, m) => Object.values(o).filter(x => x.n >= m).sort((a, b) => b.n - a.n).slice(0, k).map(x => ({ key: x.key, n: x.n, bb: med(x.bb), hd: [0, 1, 2].map(i => med(x.hd.map(v => v[i]))) }));
             return _mtReal = { ck, all: top(G.all, 8, 20), short: top(G.short, 8, 6) };
         }
-        function mtGoReal(key, bb, hd) { const o = mtSt(), st = key.split('/').map(Number); mtPush(); o.fmt = '3-max'; o.btn = 0; ['BTN', 'SB', 'BB'].forEach((p, i) => { o.st[(0 + i) % 3] = st[i] || 10; }); o.hd = [hd, hd, hd]; o.bbc = bb; mtFixSit(); settingsSave(); _mtC = null; mtCell = null; renderMT(); }
+        function mtGoReal(key, bb, hd) { const o = mtSt(), st = key.split('/').map(Number); mtPush(); o.fmt = '3-max'; o.btn = 0; ['BTN', 'SB', 'BB'].forEach((p, i) => { o.st[(0 + i) % 3] = st[i] || 10; }); o.hd = String(hd).split(',').map(Number); o.bbc = bb; mtFixSit(); settingsSave(); _mtC = null; mtCell = null; renderMT(); }
         function renderMT() {
             const el = document.getElementById('mtBox'), hero = playerSelect.value; if (!el) return;
             if (!hero) { el.innerHTML = '<div class="pc text-slate-400">Importe tes mains et choisis ton pseudo.</div>'; return; }
@@ -9016,7 +9016,7 @@
                 <div class="text-[11px] uppercase font-bold text-slate-400 px-1 mb-1.5">Ce qui se passe avant ma décision</div>
                 ${mtSitBtns(sits, o)}</div>`;
             let panel = '';
-            if (mtPanel === 'fav') { const R = mtRealCfgs(), rBtn = (x, cls) => `<button data-mt="real" data-k="${x.key}" data-bb="${x.bb}" data-hd="${x.hd}" class="text-left min-h-[48px] px-3 py-1 rounded-xl ${cls} text-[13px]">BTN/SB/BB ${esc(x.key)} BB<div class="text-[10px] text-slate-400">${x.n} mains · blindes ${x.bb / 2}/${x.bb} · tête ${mtF1(x.hd)} €</div></button>`;
+            if (mtPanel === 'fav') { const R = mtRealCfgs(), rBtn = (x, cls) => `<button data-mt="real" data-k="${x.key}" data-bb="${x.bb}" data-hd="${x.hd}" class="text-left min-h-[48px] px-3 py-1 rounded-xl ${cls} text-[13px]">BTN/SB/BB ${esc(x.key)} BB<div class="text-[10px] text-slate-400">${x.n} mains · blindes ${x.bb / 2}/${x.bb} · têtes ${x.hd.map(mtF1).join(' / ')} €</div></button>`;
                 panel = `<div class="mt-surf rounded-2xl bg-slate-900/80 border border-white/10 p-3 mt-3"><div class="text-sm font-bold text-slate-200 mb-2">★ Favoris</div>
                     ${o.fav.length ? `<div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">${o.fav.map((f, i) => `<div class="flex items-center gap-1"><button data-mt="favgo" data-i="${i}" class="flex-1 text-left min-h-[44px] px-3 rounded-xl mt-btn bg-slate-800 text-slate-100 text-[13px]">${esc(f.n)}</button><button data-mt="favdel" data-i="${i}" class="w-10 min-h-[44px] rounded-xl mt-btn bg-slate-800 text-rose-300">✕</button></div>`).join('')}</div>` : '<p class="text-xs text-slate-500">Aucun favori. « ★ Garder » enregistre la table affichée.</p>'}
                     ${R.all.length ? `<div class="text-sm font-bold text-slate-200 mt-3 mb-2">Tes configurations les plus fréquentes</div><div class="grid gap-1.5" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))">${R.all.map(x => rBtn(x, 'mt-btn bg-slate-800 text-slate-100')).join('')}</div>` : ''}
@@ -9068,7 +9068,7 @@
             else if (a === 'fav') { mtFavAdd(); return; }
             else if (a === 'favgo') { mtFavGo(+b.dataset.i); return; }
             else if (a === 'favdel') { mtFavDel(+b.dataset.i); return; }
-            else if (a === 'real') { mtGoReal(b.dataset.k, +b.dataset.bb, +b.dataset.hd); return; }
+            else if (a === 'real') { mtGoReal(b.dataset.k, +b.dataset.bb, b.dataset.hd); return; }
             else if (a === 'panel') { mtPanel = mtPanel === v ? '' : v; }
             else if (a === 'all') { mtPush(); const T = mtTgt(); if (T != null) o.st[T] = +v; else for (let i = 0; i < 3; i++) o.st[i] = +v; }
             else if (a === 'allhd') { mtPush(); const T = mtTgt(); if (T != null) o.hd[T] = +v; else for (let i = 0; i < 3; i++) o.hd[i] = +v; }
@@ -11546,6 +11546,14 @@ var FFL=(()=>{var R=Object.defineProperty;var yr=Object.getOwnPropertyDescriptor
         const heF = (bb, start) => heP(bb, start) / (1 + heR(bb, start)); // part utile d'une tête
         const heSolveU = h => h > 0 ? h / (1 + .0312 * h) : 0, heEqU = u => u > 0 ? u / Math.max(.2, 1 - .0312 * Math.min(u, 25)) : 0;
         const heEq = (h, bb, start) => heEqU(heU(h, bb, start)); // tête « façon solve » qui pèse autant que la vraie
+        // ===== RÈGLE UNIQUE DES TÊTES (29/12) : ne jamais faire la moyenne des têtes de la table. Tout passe par lsDuel / lsH / tqTableCfg().h / mcHead (contrôlé par qa/controle.py avant chaque livraison) =====
+        // Tête EN JEU. Dans un duel, seul le joueur couvert peut être éliminé : le gros token d'un joueur qui me couvre ne compte pas pour moi (à tapis égaux : moyenne des deux).
+        // 3 joueurs : duels du joueur qui décide, pondérés par ceux que la situation nomme. Avant : moyenne simple des trois têtes, donc un N7 imprenable me faisait pousser presque tout.
+        function lsHs() { const o = mtSt(), r = {}; for (let s = 0; s < mtN(); s++) r[mtPosOf(s)] = o.on ? Math.min(24, heEq(mtHdBB(s) || 0, mtPhB(o), 500)) : 0; /* pas d'extrapolation au-delà des têtes calculées */ return r; }
+        function lsDuW(k) { const m = k.split('_')[1]; if (m === 'bb') return /_vs_btn_(open|limp|jam|raise)$|^b3_bb_(3b|iso)_vs_btn_j$/.test(k) ? { BTN: 1 } : { BTN: 1, SB: 1 }; if (m === 'sb') return /_vs_btn_/.test(k) ? { BTN: 3, BB: 1 } : { BTN: 1, BB: 1 }; return { SB: 1, BB: 1 }; }
+        function lsDuel(me, W, v, H) { const N3 = ['BTN', 'SB', 'BB'], a = N3.indexOf(me); let s = 0, t = 0; for (const p in W) { const r = lsSg(Math.log(v[N3.indexOf(p)] / v[a])), h = r > 0 ? H[me] : r < 0 ? H[p] : (H[me] + H[p]) / 2; s += W[p] * h; t += W[p]; } return t ? s / t : 0; }
+        // un gros token ne compte que s'il peut tomber dans un duel avec moi : le mien si on me couvre, celui d'un joueur que je couvre (ou à égalité)
+        function lsHdOk(F) { const o = mtSt(), n = mtN(), mx = { d: 6, m: 9.5, a: 12.5 }[F], eu = i => (+o.hd[i] || 0) * 5 / (+o.buy || 5), me = +o.st[0] || 0; for (let q = 1; q < n; q++) { const r = lsSg(Math.log((+o.st[q] || 1) / Math.max(.1, me))); if (r >= 0 && eu(0) > mx || r <= 0 && eu(q) > mx) return false; } return true; }
 // Profils préflop tirés de ta base (k-means sur 12 stats préflop, joueurs ≥ 30 mains, 3 profils validés sur deux moitiés de mains). Usage perso, constante hors sauvegarde.
         // Profils de la base dans le Mode table : 3 archétypes « (base) » + boutons rapides sur chaque siège adverse
         const DBP_K = { Relanceur: 'Relanceur (base)', Limpeur: 'Limpeur (base)', Jammer: 'Jammer (base)', Payeur: 'Payeur (base)' };
@@ -11622,7 +11630,7 @@ function txRsRef(f, k) {
         let _tokC = {}; const _tokL = {};
         function mcTok() { if (!MC_BULT.length || !mcBul()) return null; const o = mtSt(); if (mtPhB(o) >= 150) return null; const k = [o.btn, o.st[0], o.st[1], o.st[2], o.hd[0], o.hd[1], o.hd[2], o.buy].join(); if (_tokC.k === k) return _tokC.v; let v = null;
             const S = [0, 1, 2].map(i => +o.st[i]), a = Math.min(...S), z = Math.max(...S), H = [0, 1, 2].map(i => (+o.hd[i] || 0) * 5 / (+o.buy || 5)), j = H.indexOf(Math.max(...H)), m = H[j], r = Math.max(...H.filter((_, i) => i !== j));
-            if (z / a <= 1.25 && a >= 16 && z <= 26 && m >= 11 && r <= m / 2 && r < 11) { const p = mtPosOf(j), n7 = m >= 24 && p === 'BB'; v = { p, m, n7, s: 'tok_bul_' + { BTN: 'bu', SB: 'sb', BB: 'bb' }[p] + (n7 ? '_n7' : '_n6') }; }
+            if (z / a <= 1.25 && a >= 16 && z <= 26 && m >= 11 && r <= m / 2 && r < 11) { const p = mtPosOf(j), n7 = m >= 24 && p === 'BB'; if (S.some((x, i) => i !== j && (i === 0 || j === 0) && x < .988 * S[j])) { _tokC = { k, v: null }; return null; } /* il me couvre (ou personne ne me couvre) : ce token n'est pas en jeu entre nous */ v = { p, m, n7, s: 'tok_bul_' + { BTN: 'bu', SB: 'sb', BB: 'bb' }[p] + (n7 ? '_n7' : '_n6') }; }
             _tokC = { k, v }; return v; }
         function mcBulL() { const t = mcTok(); if (!t) return MC_BUL0; if (!_tokL[t.s]) { const T = MC_BULT.filter(e => e.solve === t.s), K = new Set(T.map(e => e.k)); _tokL[t.s] = T.length ? T.concat(MC_BUL0.filter(e => !K.has(e.k))) : MC_BUL0; } return _tokL[t.s]; }
         const mcHrcList = () => { if (mcBul()) return mcBulL(); const U = mcUserHrc(); if (U !== _mcUL || !_mcCL) { _mcUL = U; _mcCL = MC_RS0.concat(typeof MC_HRC0 !== 'undefined' ? MC_HRC0 : [], U); } return _mcCL; };
@@ -11663,8 +11671,8 @@ function txRsRef(f, k) {
             if (key.includes('_vs_btn')) return Math.min(st(me), st('BTN'));
             return Math.min(st('SB'), st('BB'));
         }
-        // valeur des têtes à la table (bb, part encaissée) : moyenne des sièges, 0 si têtes désactivées
-        function mcHead() { try { const o = mtSt(); if (!o.on) return 0; if (mtN() === 3 && typeof tqTableCfg === 'function') return tqTableCfg().h; /* tête en jeu (29/12) */ let s = 0; for (let k = 0; k < mtN(); k++) s += heEq(mtHdBB(k) || 0, mtPhB(o), 500); return s / mtN(); } catch (e) { return 0; } }
+        // tête en jeu à la table (façon solve), 0 si têtes désactivées
+        function mcHead() { try { const o = mtSt(); if (!o.on) return 0; return tqTableCfg().h; /* tête en jeu, règle unique de he.js */ } catch (e) { return 0; } }
         function mcSpot(key) {
             const real = mcEff(key), hv = mcHead(), C = [];
             Object.entries(mcHrcIdx()).forEach(([id, e]) => { if (e.k === key && id.split('|').length === 3) C.push({ bb: +e.bb, h: +e.h || 0, e }); });
@@ -12098,7 +12106,7 @@ function txRsRef(f, k) {
         function nlEff(k, s) { const me = { btn: 0, sb: 1, bb: 2 }[k.split('_')[1]], m = Math.min; if (k[0] === 'h') return m(s[0], s[1]); if (k === 'b3_btn_open') return m(s[0], Math.max(s[1], s[2])); if (/^b3_(sb_open|sb_limp_vs|sb_raise_vs|bb_vs_sb|bb_iso_vs_sb|bb_3b_vs_sb)/.test(k)) return m(s[1], s[2]);
             if (me === 2) return m(s[2], s[0]); if (me === 1) return /btn_jam|btn_j/.test(k) ? m(s[1], s[0]) : m(s[1], Math.max(s[0], s[2])); return /sb/.test(k) && !/bb/.test(k) ? m(s[0], s[1]) : /bb/.test(k) && !/sb/.test(k) ? m(s[0], s[2]) : m(s[0], Math.max(s[1], s[2])); }
         function nlD() { try { if (!MC_NL.length) return null; const t = document.getElementById('tab-mt'); if (!t || t.classList.contains('hidden')) return null; const o = mtSt(), F = nlPh(); if (mtN() === 2 && o.on && F) { if (lsW('hu_sb_open') < .5) return null; const [a, b] = nlTb(), d = Math.min(a, b), x = [15, 20, 30].reduce((p, q) => Math.abs(Math.log(q / d)) < Math.abs(Math.log(p / d)) ? q : p); return 'h' + (a <= b ? 'sb' : 'bb') + x; } if (!o.on || mtN() !== 3 || !F) return null;
-                for (let i = 0; i < 3; i++) if ((+o.hd[i] || 0) * 5 / (+o.buy || 5) > { d: 6, m: 9.5, a: 12.5 }[F]) return null; for (let i = 1; i < 3; i++) if (!nlTgOk(o.tg[i])) return null;
+                if (!lsHdOk(F)) return null; for (let i = 1; i < 3; i++) if (!nlTgOk(o.tg[i])) return null;
                 const s = nlTb(), a = Math.min(...s), z = Math.max(...s), me = ['BTN', 'SB', 'BB'].indexOf(mtPosOf(0)); if (z - a < .4) return F === 'd' && a > 23 && z < 27.5 ? 'd25' : null; if (a < 12 || a > 32) return null;
                 let b = null; MC_NL.forEach(e => { if (!e.st || e.ph && e.ph === 'm' && F === 'd' || b && b.id === e.id) return; let d = 0; for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) { const x = s[i] - s[j]; if (Math.abs(x) < .4) { if (i === me || j === me) return; } else if (Math.sign(x) !== Math.sign(e.st[i] - e.st[j])) return; }
                     for (let i = 0; i < 3; i++) d += Math.abs(Math.log(Math.min(s[i], 60) / e.st[i])); if (!b || d < b.d) b = { id: e.id, d }; });
@@ -12728,7 +12736,7 @@ function txRsRef(f, k) {
                 const act = m[2] === 'raises' ? (jam ? 'JAM' : 'RAISE') : m[2] === 'calls' ? 'LIMP' : 'FOLD';
                 const cov = st[hero] >= Math.max(...oth) ? 2 : st[hero] >= Math.min(...oth) ? 1 : 0, S = Math.min(st[hero], Math.max(...oth)) / bbv;
                 const buy = h.buyin || 5, hd = p => (h.bounty && h.bounty[p] != null ? h.bounty[p] * .5 / (buy * .4) * 500 / bbv : 0);
-                const covd = h.players.filter(p => p !== hero && st[hero] >= st[p]), hv = covd.length ? covd.reduce((a, p) => a + hd(p), 0) / covd.length : 0;
+                const covd = h.players.filter(p => p !== hero && st[hero] >= st[p]), hv = lsDuel('BTN', { SB: 1, BB: 1 }, [st[btn], st[sb], st[bb]], { BTN: hd(btn), SB: hd(sb), BB: hd(bb) }); /* tête en jeu */
                 const hk = fkoHk((h.hole && h.hole[0] === hero) ? h.hole[1] : null); if (!hk) continue;
                 const e = fkoEntry(S, heU(hv, bbv, hStart(h)), [st[btn] / bbv, st[sb] / bbv, st[bb] / bbv]); if (!e) continue; // solve choisi d'après les tapis de la main, pas la table affichée
                 const pr = {}; ['JAM', 'RAISE', 'LIMP', 'FOLD'].forEach(a => pr[a] = (e.act[a] && e.act[a][hk]) || 0); const z = pr.JAM + pr.RAISE + pr.LIMP + pr.FOLD || 1; Object.keys(pr).forEach(a => pr[a] /= z);
@@ -12959,7 +12967,7 @@ function txRsRef(f, k) {
             const others = st.slice(1), big = Math.max(...others), eff = Math.min(me, big);
             const cov = [], by = [];
             for (let k = 1; k < n; k++) { if (me >= st[k]) cov.push(k); else by.push(k); }
-            const hv = cov.length ? cov.reduce((a, k) => a + (mtHdBB(k) || 0), 0) / cov.length : 0;
+            const hv = Math.max(0, ...cov.map(k => mtHdBB(k) || 0)); /* plus grosse tête que je peux prendre (textes seulement) */
             const myH = mtHdBB(0) || 0, bbc = mtPhB(o);
             const phase = bbc <= 40 ? 'début' : bbc < 100 ? 'milieu' : 'fin';
             return { o, n, st, me, eff, cov, by, hv, myH, bbc, phase, hu: o.fmt === 'HU', pos: mtPosOf(0) };
@@ -12972,10 +12980,10 @@ function txRsRef(f, k) {
                 r1.src = 'Solves HRC avec la grille de paiement du Trident 5 € (2 500 entrées, 314 payés).';
                 r2.t = 'Les têtes pèsent moins et les paliers plus : prudence sur les tapis limites.'; return [r1, r2];
             }
-            const key = S.hu ? 'hu_sb_open' : S.pos === 'SB' ? 'b3_sb_open' : 'b3_btn_open', zp = k => { try { const r = lsPure(k); return r && r.e; } catch (x) { return null; } } /* v169 : aux vrais tapis de la table, plus au solve à tapis égaux */, ze = zp(key), e = ze || znFind(key, S.eff, heEq(S.hv, S.bbc, 500));
+            const key = S.hu ? 'hu_sb_open' : S.pos === 'SB' ? 'b3_sb_open' : 'b3_btn_open', zp = k => { try { const r = lsPure(k); return r && r.e; } catch (x) { return null; } } /* v169 : aux vrais tapis de la table, plus au solve à tapis égaux */, ze = zp(key), e = ze || znFind(key, S.eff, mcHead());
             if (!e) return null;
             const J = znPct(e, 'JAM'), R = znPct(e, 'RAISE'), L = znPct(e, 'LIMP'), who = S.hu || S.pos === 'SB' ? 'SB' : 'BTN';
-            const ae = ze ? (() => { const v = ze.st, i = S.hu ? 0 : S.pos === 'SB' ? 1 : 0; return Math.min(v[i], Math.max(...v.filter((_, j) => j > i))); })() : S.eff, tag = `${f1(ae)} bb${S.hv > 0 ? ' · tête utile ' + f1(heU(S.hv, S.bbc, 500)) + ' bb' : ''}`;
+            const ae = ze ? (() => { const v = ze.st, i = S.hu ? 0 : S.pos === 'SB' ? 1 : 0; return Math.min(v[i], Math.max(...v.filter((_, j) => j > i))); })() : S.eff, tag = `${f1(ae)} bb${S.cov.length ? ' · tête' + (S.cov.length > 1 ? 's' : '') + ' à prendre : ' + S.cov.map(k => mtPosOf(k) + ' ' + f1(heU(mtHdBB(k) || 0, S.bbc, 500))).join(', ') + ' bb' : ''}`;
             r1.src = ze ? `Solves HRC ${e.solve}, tapis ${e.st.map(f1).join(' / ')} bb, ${who} premier à parler.` : `Solve HRC ${e.solve} (${+e.bb} bb, tête ${+e.h || 0} bb), ${who} premier à parler.`;
             if (J >= 40 || J >= 15 && R + L < 5) { r1.c = 'rose'; r1.t = `🔴 Zone tapis (${tag}) : tapis ou fold${R + L >= 8 ? ' surtout' : ''}. ${who} : tapis ${J} %, fold ${Math.max(0, 100 - J - R - L)} %${R >= 3 ? `, min-raise ${R} %` : ''}${L >= 3 ? `, limp ${L} %` : ''}.`; }
             else if (J >= 10) { r1.c = 'amber'; r1.t = `🟠 Zone de bascule (${tag}) : ${who} tapis ${J} %, min-raise ${R} %, limp ${L} %.`; }
@@ -12989,9 +12997,9 @@ function txRsRef(f, k) {
                 r2.t = `Tu es couvert par ${p} : ta tête (${f1(heU(S.myH, S.bbc, 500))} bb utiles) est en jeu ; en payant, tu ne gagnes pas la sienne.`;
                 r2.src = 'Quand on est couvert, on ne gagne pas de tête en payant : seul le pot compte.';
             } else if (S.cov.length && S.hv >= 4 && !S.hu) {
-                const c = zp('b3_bb_vs_btn_jam') || znFind('b3_bb_vs_btn_jam', S.eff, heEq(S.hv, S.bbc, 500)), C = znPct(c, 'CALL');
+                const c = zp('b3_bb_vs_btn_jam') || znFind('b3_bb_vs_btn_jam', S.eff, mcHead()), C = znPct(c, 'CALL');
                 const jb = c && c.st ? Math.min(c.st[0], Math.max(c.st[1], c.st[2])) : S.eff, fld = S.phase === 'début' && jb >= 10.5 ? znNear(ZN_FIELD.btnJam, jb) : null;
-                r2.t = `Tu couvres : la tête pèse ${f1(heU(S.hv, S.bbc, 500))} bb utiles. Face à un tapis du BTN, la BB paie ${C} % des mains (HRC)` + (fld ? (C - fld >= 10 ? `, le field seulement ${fld} %.` : `, le field ${fld} %.`) : '.');
+                r2.t = `Tu couvres : ${S.cov.map(k => `tête ${mtPosOf(k)} ${f1(heU(mtHdBB(k) || 0, S.bbc, 500))}`).join(', ')} bb utiles. Face à un tapis du BTN, la BB paie ${C} % des mains (HRC)` + (fld ? (C - fld >= 10 ? `, le field seulement ${fld} %.` : `, le field ${fld} %.`) : '.');
                 r2.src = (c ? `Solve HRC ${c.solve} (call face à une range de tapis GTO). ` : '') + (fld ? 'Field : base Trident, début de tournoi, n ≥ 100.' : '');
                 if (S.pos === 'BTN' && J >= 10 && fld && C - fld >= 10) r2.t += ' Tes tapis passent souvent.';
             } else if (S.phase === 'milieu' && S.hv < 4) {
@@ -13023,17 +13031,6 @@ function txRsRef(f, k) {
                 return out;
             };
         })();
-        // Tête utilisée pour choisir le solve HRC : vue du héros (siège 0).
-        // Couvert par tous → 0 (aucune tête à gagner) en attendant les solves « joueur couvert » ; sinon moyenne des têtes qu'il couvre.
-        mcHead = function () {
-            try {
-                const o = mtSt(); if (!o.on) return 0;
-                const n = mtN(), st = o.st.slice(0, n).map(Number), me = st[0] || 0, cov = [];
-                for (let k = 1; k < n; k++) if (me >= st[k]) cov.push(k);
-                if (!cov.length) return 0;
-                return cov.reduce((a, k) => a + heEq(mtHdBB(k) || 0, mtPhB(o), 500), 0) / cov.length; // tête équivalente dans les solves (tête utile)
-            } catch (e) { return 0; }
-        };
 
         // ===== Mode table : le coup se construit action par action sur la table (comme l'app Spin) =====
         // Chaque séquence d'actions (ex. « BTN:R SB:C ») mène à une situation du moteur (o.sit).
@@ -13326,7 +13323,7 @@ function txRsRef(f, k) {
         function tqTableCfg() {
             const o = mtSt(), n = mtN(), st = {}, hd = []; for (let s = 0; s < n; s++) { st[mtPosOf(s)] = +o.st[s] || 0; hd.push(o.on ? heEq(mtHdBB(s) || 0, mtPhB(o), 500) : 0); }
             const order = o.fmt === 'HU' ? ['SB', 'BB'] : ['BTN', 'SB', 'BB'];
-            const v = order.map(p => st[p]); let h = hd.reduce((a, b) => a + b, 0) / Math.max(1, hd.length); if (n === 3 && v.every(x => x > 0)) h = lsDuel(mtPosOf(0), { BTN: +(mtPosOf(0) !== 'BTN'), SB: +(mtPosOf(0) !== 'SB'), BB: +(mtPosOf(0) !== 'BB') }, v, lsHs()); /* tête en jeu, pas la moyenne des trois */
+            const v = order.map(p => st[p]); let h = hd.reduce((a, b) => a + b, 0) / Math.max(1, hd.length); if (n === 2 && v.every(x => x > 0)) h = lsDuel('SB', { BB: 1 }, [0, ...v], lsHs()); else if (n === 3 && v.every(x => x > 0)) h = lsDuel(mtPosOf(0), { BTN: +(mtPosOf(0) !== 'BTN'), SB: +(mtPosOf(0) !== 'SB'), BB: +(mtPosOf(0) !== 'BB') }, v, lsHs()); /* tête en jeu, pas la moyenne des trois */
             return { v, h, hu: o.fmt === 'HU' };
         }
         // nœuds où le BTN s'est déjà couché : seuls les tapis et la tête de la SB et de la BB comptent (vérifié dans les solves : le tapis du BTN n'y change rien)
@@ -13895,11 +13892,6 @@ const TQ_PO = [[.25, .4], [.25, .65], [.42, .65], [.6, .9], [.9, 1.3]], TQ_PD = 
             let YI; const lp = bu ? LS_P[k].map(v => 1.6 * v) : LS_P[k], M = X.length < 12 ? null : lsMk(X, YI = LS_2[k] ? lsImp(X, Y, lp) : Y, lp, .05); if (M) { M.E = E; M.Y = YI; if (LS_2[k]) M.P = Y.map(y => { const o = new Uint8Array(169); for (let i = 0; i < 169; i++) o[i] = y[i] === y[i] ? 1 : 0; return o; }); } _lsM[id] = { L, n: L.length, M }; return M; }
         function lsTab() { const t = document.getElementById('tab-mt'); if (!t || t.classList.contains('hidden') || mcTok()) return null; const T = tqTableCfg(); return T.v.every(x => x >= 3) ? T : null; }
         // tête : au duel des blindes et en heads-up, seule celle du joueur couvert peut tomber
-        // 29/12 : tête EN JEU. Dans un duel, seul le joueur couvert peut être éliminé : le gros token d'un joueur qui me couvre ne compte pas pour moi (à tapis égaux : moyenne des deux).
-        // 3 joueurs : duels du joueur qui décide, pondérés par ceux que la situation nomme. Avant : moyenne simple des trois têtes, donc un N7 imprenable me faisait pousser presque tout.
-        function lsHs() { const o = mtSt(), r = {}; for (let s = 0; s < mtN(); s++) r[mtPosOf(s)] = o.on ? Math.min(24, heEq(mtHdBB(s) || 0, mtPhB(o), 500)) : 0; /* pas d'extrapolation au-delà des têtes calculées */ return r; }
-        function lsDuW(k) { const m = k.split('_')[1]; if (m === 'bb') return /_vs_btn_(open|limp|jam|raise)$|^b3_bb_(3b|iso)_vs_btn_j$/.test(k) ? { BTN: 1 } : { BTN: 1, SB: 1 }; if (m === 'sb') return /_vs_btn_/.test(k) ? { BTN: 3, BB: 1 } : { BTN: 1, BB: 1 }; return { SB: 1, BB: 1 }; }
-        function lsDuel(me, W, v, H) { const N3 = ['BTN', 'SB', 'BB'], a = N3.indexOf(me); let s = 0, t = 0; for (const p in W) { const r = lsSg(Math.log(v[N3.indexOf(p)] / v[a])), h = r > 0 ? H[me] : r < 0 ? H[p] : (H[me] + H[p]) / 2; s += W[p] * h; t += W[p]; } return t ? s / t : 0; }
         function lsH(k, T) { const H = lsHs(), pq = LS_2[k] && LS_2[k].m === 'p' && k[0] !== 'h' ? lsPair(k) : null, N3 = ['BTN', 'SB', 'BB']; if (pq) return lsDuel(N3[pq[0]], { [N3[pq[1]]]: 1 }, T.v, H); if (LS_BVB.test(k)) return lsDuel('SB', { BB: 1 }, T.hu ? [0, ...T.v] : T.v, H); if (T.hu) return T.h; const m = { btn: 'BTN', sb: 'SB', bb: 'BB' }[k.split('_')[1]]; return m ? lsDuel(m, lsDuW(k), T.v, H) : T.h; }
         // solves voisins (v169) : moyenne pondérée des vrais solves les plus proches. yv = leurs EV, pi = la part de chaque action chez eux.
         // Elle ne peut pas inventer une action : elle décide entre deux actions presque égales, et remplace le krigeage là où les solves manquent (tapis courts, grosses têtes).
@@ -13934,7 +13926,7 @@ const TQ_PO = [[.25, .4], [.25, .65], [.42, .65], [.6, .9], [.9, 1.3]], TQ_PD = 
         function nlProfMix(k) { /* { profil: part des adversaires concernés } */ const o = mtSt(), V = nlVill(k), m = {}; let n = 0; for (let s = 1; s < mtN(); s++) { const p = mtPosOf(s); if (!V.includes(p)) continue; n++; const x = nlProfOf(o.tg[s]); if (x) m[x] = (m[x] || 0) + 1; } for (const x in m) m[x] /= n || 1; return m; }
         const _lsP = new Map();
         function lsProfD(k, X, v) { /* écart profil − field (espace EV) à la table v, pondéré par la distance aux tables np_* ; null si trop loin */ const ck = [k, X, v.join('/'), MC_NP.length].join('|'); if (_lsP.has(ck)) return _lsP.get(ck); let r = null; try { const A = LS_A[k], n = A.length, acc = new Float64Array(169 * n); let W = 0; MC_NP.forEach(e => { if (e.k !== k || e.pf !== X || !e.st) return; const f = MC_NL.find(x => x.k === k && x.id === e.id && !x.pf); if (!f) return; const yp = lsY(e, k), yf = lsY(f, k); if (!yp || !yf) return; let d = 0; for (let i = 0; i < 3; i++) d += Math.abs(Math.log(Math.min(v[i], 60) / e.st[i])); const w = Math.exp(-(d / .5) * (d / .5)); if (w < .02) return; W += w; for (let j = 0; j < acc.length; j++) { const a = yp[j], b = yf[j]; acc[j] += w * (a === a && b === b ? Math.max(-3, Math.min(3, a - b)) : 0); } }); if (W >= .15) { const c = Math.min(1, W / .6) / W; r = { d: Array.from(acc, x => x * c), W }; } } catch (e) { r = null; } _lsP.set(ck, r); return r; }
-        function lsW(k) { const o = mtSt(), F = nlPh(), n = mtN(); if (!MC_NL.length || !o.on || (k[0] === 'h' ? 2 : 3) !== n || !F || mcBul()) return 0; for (let i = 0; i < n; i++) { let g = 0; for (let q = 0; q < n; q++) if (q !== i && (+o.st[q] || 0) >= .988 * (+o.st[i] || 0) && (!i || !q || n < 3)) g = 1; /* sa tête est en jeu dans un duel avec moi */ if (g && (+o.hd[i] || 0) * 5 / (+o.buy || 5) > { d: 6, m: 9.5, a: 12.5 }[F]) return 0; } for (let i = 1; i < n; i++) if (!nlTgOk(o.tg[i])) return 0;
+        function lsW(k) { const o = mtSt(), F = nlPh(), n = mtN(); if (!MC_NL.length || !o.on || (k[0] === 'h' ? 2 : 3) !== n || !F || mcBul()) return 0; if (!lsHdOk(F)) return 0; for (let i = 1; i < n; i++) if (!nlTgOk(o.tg[i])) return 0;
             const v = nlTb(), E = nlEff(k, v), m = LS_BVB.test(k) || LS_2[k] && LS_2[k].m === 'p' ? 99 : Math.min(...v); const hu = k[0] === 'h', bc = !hu && m < 99 && v[0] === m /* BTN court verrouillé à 12 bb, SB et BB courtes à 8 bb (série 3, 29/12) */, S3 = t => t * t * (3 - 2 * t); return S3(hu ? lsRp(E, 11, 15) : bc ? lsRp(E, 9, 11.8) : lsRp(E, 6.3, 7.9)) * (1 - S3(lsRp(E, 33, 46))) * S3(hu ? 1 : bc ? lsRp(m, 9, 11.8) : lsRp(m, 5.5, 7.9)); }
         const _lsN = new Map();
         // 29/12 (série 3) : entre deux nodelocks, la part de mains jetées reste entre celles des nodelocks voisins où les mêmes joueurs couvrent (l'interpolation des EV seule jetait 30 % à 16 bb entre 54 % à 12 et 50 % à 19)
